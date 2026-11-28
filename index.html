@@ -53,6 +53,10 @@ main{max-width:680px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-left))
 .preview{margin:14px 0 0;font-size:14px;line-height:1.45;color:var(--ink);background:var(--soft);border-radius:10px;padding:10px 12px}
 .preview:empty{display:none}
 .field:disabled{opacity:.55}
+/* iOS Safari: ô ngày/tháng không tự co theo khung -> ép về đúng khung, căn trái */
+input[type=date].field,input[type=month].field{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left;line-height:1.3;color:var(--ink)}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{margin-left:auto}
 .rlab{font-size:14px;opacity:.8}
 .opt{font-weight:400}
 .prog{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:6px 0 4px}
@@ -429,7 +433,7 @@ const CATS=[
   {k:'tg',n:'Vay/Trả góp',c:'#0b9aa8'}];
 const XCATS=[
   {k:'ckv',n:'Chuyển khoản VPB',c:'#5c6bc0',x:'ACB → VPB'},
-  {k:'ckc',n:'Chuyển khoản Visa',c:'#8d6e63',x:'ACB → Visa'}];
+  {k:'ckc',n:'Chuyển khoản Visa',c:'#8d6e63',x:'VPB → Visa'}];
 const CM=Object.fromEntries([...CATS,...XCATS].map(c=>[c.k,c]));
 const isX=c=>c==='ckv'||c==='ckc';               // chuyển tiền: không tính vào tổng chi
 const SRCN={acb:'ACB',vpb:'VPB',visa:'Visa',vl:'Visa trả góp'};
@@ -503,7 +507,7 @@ $('#cats').innerHTML=CATS.map(catBtn).join('')+'<div class="catsep">Chuyển ti�
 function setCat(k){
   curCat=k;document.querySelectorAll('#cats .cat').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));
   const x=isX(k);$('#srcWrap').hidden=x;
-  $('#xHint').textContent=!x?'':k==='ckv'?'Trừ ACB, cộng vào VPB (tiết kiệm). Không tính vào tổng chi.':'Trừ ACB, cộng lại vào “Còn lại” của thẻ Visa. Nhập đúng số tiền thanh toán trên sao kê. Không tính vào tổng chi.';
+  $('#xHint').textContent=!x?'':k==='ckv'?'Trừ ACB, cộng vào VPB (tiết kiệm). Không tính vào tổng chi.':'Trừ VPB, cộng lại vào “Còn lại” của thẻ Visa. Nhập đúng số tiền thanh toán trên sao kê. Không tính vào tổng chi.';
   $('#save').textContent=editId?'Cập nhật':x?'Lưu chuyển khoản':'Lưu khoản chi';
 }
 function setSrc(s){curSrc=s;document.querySelectorAll('#src button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));}
@@ -891,7 +895,7 @@ function balances(){
   const add=(k,v,t)=>{if(b[k]!==null&&t>at[k])b[k]+=v;};
   for(const it of allItems()){
     if(it.c==='ckv'){add('acb',-it.a,it.t);add('vpb',it.a,it.t);}
-    else if(it.c==='ckc'){add('acb',-it.a,it.t);add('visa',it.a,it.t);}
+    else if(it.c==='ckc'){add('vpb',-it.a,it.t);add('visa',it.a,it.t);}
     else if(it.s==='acb'||it.s==='vpb'||it.s==='visa')add(it.s,-it.a,it.t);   // 'vl' (kỳ trả góp Visa) không trừ thêm
   }
   for(const i of incs)add('acb',i.a,i.t);
