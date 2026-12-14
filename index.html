@@ -202,6 +202,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
 .arw:disabled{opacity:.35}
 .hl{font-size:12.5px;color:var(--soft);margin-top:12px}
 .exec .hl{color:var(--dtext2);margin-top:0}
+.hsub{margin:-8px 0 14px;font-size:12.5px;color:var(--soft)}.hsub b{color:#fff;font-weight:600}
 .big{font-size:clamp(34px,10vw,46px);font-weight:700;line-height:1.05;margin:4px 0 14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .big small{font-size:.45em;opacity:.75;margin-left:4px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -353,6 +354,29 @@ html[data-theme=brand] .card{border-color:rgba(255,255,255,.6)}
 .sw.sky{background:linear-gradient(180deg,#0B2447 0 34%,#BFDBFE 34%)}
 .sw.light{background:linear-gradient(180deg,#0B2447 0 34%,#F4F7FA 34%)}
 .sw.sky i:nth-child(n+2),.sw.light i:nth-child(n+2){border:1px solid #DCE4EE}
+
+/* Xanh thương hiệu: thẻ trắng, các khung nhập liệu bên trong tô màu */
+html[data-theme=brand] .amtwrap{background:linear-gradient(135deg,#EFF6FF,rgba(191,219,254,.55));border:1.5px solid var(--soft);border-radius:var(--r-inner);padding:8px 16px 8px}
+html[data-theme=brand] .amtwrap:focus-within{border-color:var(--royal);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+html[data-theme=brand] .amtwrap input{color:var(--deep)}
+html[data-theme=brand] .amtwrap span{color:var(--brand)}
+html[data-theme=brand] .chip{background:var(--pale);border-color:var(--soft);color:var(--royal-d)}
+html[data-theme=brand] .chip:hover{background:#fff;border-color:var(--lblue)}
+html[data-theme=brand] .cat{background:var(--pale);border-color:var(--soft);color:var(--deep)}
+@supports (background:color-mix(in srgb,red 10%,white)){
+  html[data-theme=brand] .cat{background:color-mix(in srgb,var(--c) 13%,#fff);border-color:color-mix(in srgb,var(--c) 38%,#fff)}
+  html[data-theme=brand] .cat:hover{background:color-mix(in srgb,var(--c) 20%,#fff)}
+}
+html[data-theme=brand] .cat[aria-pressed=true]{background:linear-gradient(135deg,var(--brand),var(--royal));border-color:transparent;color:#fff}
+html[data-theme=brand] .cat[aria-pressed=true] .dot{box-shadow:0 0 0 2px #fff}
+html[data-theme=brand] .opts,html[data-theme=brand] .seg{background:var(--pale);box-shadow:inset 0 0 0 1px var(--soft)}
+html[data-theme=brand] .opt,html[data-theme=brand] .seg button{color:var(--royal-d)}
+html[data-theme=brand] .opt[aria-pressed=true],html[data-theme=brand] .seg button[aria-pressed=true]{background:linear-gradient(135deg,var(--brand),var(--royal));color:#fff}
+html[data-theme=brand] .field{background-color:var(--pale);border-color:var(--soft);color:var(--deep)}
+html[data-theme=brand] .field:focus{background-color:#fff;border-color:var(--royal)}
+html[data-theme=brand] .field:disabled{background-color:var(--surface2);border-color:var(--border)}
+html[data-theme=brand] .btn.pri{background:linear-gradient(135deg,var(--brand),var(--royal))}
+html[data-theme=brand] .btn.pri:hover{background:var(--royal-d)}
 </style>
 </head>
 <body>
@@ -424,10 +448,11 @@ html[data-theme=brand] .card{border-color:rgba(255,255,255,.6)}
           <div class="exec">
             <div class="hl">Chi tiêu tháng này</div>
             <div class="big" id="sumMonth">0<small>đ</small></div>
+            <div class="hsub" id="sumDebt" hidden></div>
             <div class="tiles">
               <div class="tile">Hôm nay<b id="sumToday">0</b></div>
               <div class="tile">Số khoản<b id="sumCount">0</b></div>
-              <div class="tile">Thu − chi<b id="sumNet">0</b></div>
+              <div class="tile">Còn dư<b id="sumNet">0</b></div>
             </div>
           </div>
           <div class="card">
@@ -523,6 +548,7 @@ html[data-theme=brand] .card{border-color:rgba(255,255,255,.6)}
             </div>
             <div class="hl">Tổng chi tiêu</div>
             <div class="big" id="mTotal">0<small>đ</small></div>
+            <div class="hsub" id="mDebt" hidden></div>
             <div class="tiles">
               <div class="tile">So tháng trước<b id="kDiff">—</b></div>
               <div class="tile">Số khoản<b id="kCount">0</b></div>
@@ -903,20 +929,28 @@ const itemRow=(it,withDate)=>{
   const c=catOf(it),src=isX(it)?accName(it.f)+' → '+accName(it.to):(it.s?accName(it.s)+(it.ib?' (trả góp)':''):'');
   return `<li><button class="item" data-id="${esc(it.id)}" type="button"><span class="dot" style="--c:${c.c}"></span><span class="m"><b>${esc(it.n||c.n)}</b><small>${esc([it.n?c.n:'',src,withDate?dayLabel(it.d):'',it.r?'tự động':''].filter(Boolean).join(' · ')||'Không ghi chú')}</small></span><span class="a${isX(it)?' xf':''}">${isX(it)?'⇄ ':''}${money(it.a)}</span></button></li>`;
 };
+function debtLine(sel,v){const el=$(sel);el.hidden=!v;el.innerHTML=v?`Trả góp/vay: <b class="tabular-nums">${esc(money(v))}</b> · ghi riêng, không tính vào chi tiêu`:'';}
 function renderRecent(){
   const all=allItems().sort((x,y)=>y.t-x.t||y.d.localeCompare(x.d)).slice(0,10);
   $('#recent').innerHTML=all.length?all.map(i=>itemRow(i,true)).join(''):'<li class="empty">Chưa có khoản chi nào. Nhập khoản đầu tiên ở bên cạnh.</li>';
   const td=todayISO(),sum=spend(td.slice(0,7)).filter(i=>i.d===td).reduce((s,i)=>s+i.a,0);
   $('#todaySum').textContent=sum?'Hôm nay: '+money(sum):'';
-  const cm=curYM(),mt=total(cm),mi=incOf(cm).reduce((s,i)=>s+i.a,0),net=mi-mt;
+  const cm=curYM(),mt=total(cm),md=debt(cm),mi=incOf(cm).reduce((s,i)=>s+i.a,0),net=mi-mt-md;
   $('#sumMonth').innerHTML=esc(nf.format(mt))+'<small>đ</small>';
+  debtLine('#sumDebt',md);
   $('#sumToday').textContent=short(sum)||'0';$('#sumCount').textContent=spend(cm).length;
   $('#sumNet').textContent=mi?(net<0?'−':'+')+(short(Math.abs(net))||'0'):'—';
   const notes=[...new Set(allItems().sort((x,y)=>y.t-x.t).map(i=>i.n).filter(Boolean))].slice(0,40);
   $('#notes').innerHTML=notes.map(n=>`<option value="${esc(n)}"></option>`).join('');
 }
-const spend=ym=>(months[ym]||[]).filter(i=>!isX(i));
+// "Chi tiêu" không gồm chuyển khoản và Vay/Trả góp (trả nợ ghi riêng, vẫn tính trong Sức khỏe tài chính và số dư)
+const isDebt=i=>i.c==='tg';
+const isSpend=i=>!isX(i)&&!isDebt(i);
+const spend=ym=>(months[ym]||[]).filter(isSpend);
 const total=ym=>spend(ym).reduce((s,i)=>s+i.a,0);
+const debt=ym=>(months[ym]||[]).filter(isDebt).reduce((s,i)=>s+i.a,0);
+const outAll=ym=>total(ym)+debt(ym);                 // tổng tiền ra (chi + trả nợ), dùng cho sức khỏe tài chính
+const SCATS=CATS.filter(c=>c.k!=='tg');
 function monthRange(){
   const keys=Object.keys(months).sort(),cur=curYM();
   let start=ymAdd(cur,-5);if(keys.length&&keys[0]<start)start=keys[0];
@@ -930,6 +964,7 @@ function renderStats(){
   const t=total(sel),prev=total(ymAdd(sel,-1)),items=spend(sel);
   $('#mTitle').textContent=ymLong(sel);
   $('#mTotal').innerHTML=esc(nf.format(t))+'<small>đ</small>';
+  debtLine('#mDebt',debt(sel));
   const kd=$('#kDiff');
   if(prev>0){const p=Math.round((t-prev)/prev*100);kd.innerHTML=`<span class="pill ${p>0?'up':'down'}">${p>0?'▲ +':p<0?'▼ ':'= '}${p}%</span>`;}
   else kd.textContent='—';
@@ -940,12 +975,12 @@ function renderStats(){
   const max=Math.max(1,...range.map(total));
   $('#bars').innerHTML=range.map(ym=>{
     const tt=total(ym),[y,m]=ym.split('-');
-    const segs=CATS.map(c=>[c,spend(ym).filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)]).filter(x=>x[1]>0).map(([c,v])=>`<div style="height:${(v/tt*100).toFixed(2)}%;background:${c.c}"></div>`).join('');
+    const segs=SCATS.map(c=>[c,spend(ym).filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)]).filter(x=>x[1]>0).map(([c,v])=>`<div style="height:${(v/tt*100).toFixed(2)}%;background:${c.c}"></div>`).join('');
     return `<button class="col" data-ym="${ym}" aria-pressed="${ym===sel}" aria-label="${ymLong(ym)}: ${money(tt)}" type="button"><span class="cv">${short(tt)}</span><span class="tr"><span class="st" style="height:${tt?Math.max(1.5,tt/max*100).toFixed(2):0}%">${segs}</span></span><span class="cl"><b>T${Number(m)}</b><br>${y}</span></button>`;
   }).join('');
   if(firstScroll){const b=$('#bars');b.scrollLeft=b.scrollWidth;firstScroll=false;}
-  $('#legend').innerHTML=CATS.map(c=>`<span><i class="dot" style="--c:${c.c}"></i>${c.n}</span>`).join('');
-  const sums=CATS.map(c=>({c,v:items.filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)})).sort((a,b)=>b.v-a.v);
+  $('#legend').innerHTML=SCATS.map(c=>`<span><i class="dot" style="--c:${c.c}"></i>${c.n}</span>`).join('');
+  const sums=SCATS.map(c=>({c,v:items.filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)})).sort((a,b)=>b.v-a.v);
   if(catF&&!sums.find(s=>s.c.k===catF&&s.v>0))catF=null;
   let off=0;
   $('#donut').innerHTML=`<circle cx="21" cy="21" r="15.9155" fill="none" class="dtrack" stroke-width="6"/>`+(t?sums.filter(s=>s.v>0).map(s=>{const p=s.v/t*100,o=off;off+=p;return `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${s.c.c}" stroke-width="6" stroke-dasharray="${p.toFixed(3)} ${(100-p).toFixed(3)}" stroke-dashoffset="${(-o).toFixed(3)}" opacity="${!catF||catF===s.c.k?1:.25}"/>`}).join(''):'');
@@ -964,8 +999,8 @@ function renderStats(){
   }
   renderHealth();
   renderTrend();
-  const all=allItems().filter(i=>!isX(i)),keys=Object.keys(months).sort();
-  $('#allTime').innerHTML=all.length?`Từ ${ymLong(keys[0]).toLowerCase()} đến nay: <b>${money(all.reduce((s,i)=>s+i.a,0))}</b> · ${all.length} khoản · ${keys.length} tháng có dữ liệu`:'Dữ liệu lưu ngay trên máy này, giữ từ ngày bắt đầu dùng, không cần mạng.';
+  const all=allItems().filter(isSpend),keys=Object.keys(months).sort();
+  $('#allTime').innerHTML=all.length?`Từ ${ymLong(keys[0]).toLowerCase()} đến nay chi tiêu: <b>${money(all.reduce((s,i)=>s+i.a,0))}</b> · ${all.length} khoản (chưa gồm trả góp/vay) · ${keys.length} tháng có dữ liệu`:'Dữ liệu lưu ngay trên máy này, giữ từ ngày bắt đầu dùng, không cần mạng.';
 }
 
 /* ================= chi tiêu 30 ngày (biểu đồ đường) ================= */
@@ -974,7 +1009,7 @@ let trend=null,tSel=null;
 function trendData(){
   const now=new Date(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const days=[];for(let k=59;k>=0;k--){const d=new Date(base);d.setDate(d.getDate()-k);days.push(isoOf(d));}
-  const by={};for(const it of allItems())if(!isX(it))by[it.d]=(by[it.d]||0)+it.a;
+  const by={};for(const it of allItems())if(isSpend(it))by[it.d]=(by[it.d]||0)+it.a;
   const v=days.map(d=>by[d]||0);
   return {days:days.slice(30),cur:v.slice(30),prev:v.slice(0,30),prevDays:days.slice(0,30)};
 }
@@ -1044,12 +1079,12 @@ function drawTrend(){
 
 /* ================= financial health (tháng đang chọn) ================= */
 function renderHealth(){
-  const I=incOf(sel).reduce((s,i)=>s+i.a,0),S=total(sel),b=balances();
+  const I=incOf(sel).reduce((s,i)=>s+i.a,0),S=outAll(sel),b=balances();
   const toSave=(months[sel]||[]).filter(i=>isX(i)&&(acc(i.to)||{}).kind==='save').reduce((s,i)=>s+i.a,0);
-  const debtPay=spend(sel).filter(i=>i.c==='tg').reduce((s,i)=>s+i.a,0);
+  const debtPay=debt(sel);
   const net=I-S,pc=I?Math.min(100,S/I*100):(S?100:0);
   $('#hMonth').textContent=ymLong(sel);
-  $('#hFlow').innerHTML=`<div class="fl"><span>Thu<b class="inc">${short(I)||0}</b></span><span>Chi<b>${short(S)||0}</b></span><span>Còn dư<b class="${net<0?'neg':'inc'}">${net<0?'−':''}${short(Math.abs(net))||0}</b></span></div><span class="prog fat"><i style="width:${pc.toFixed(1)}%;background:${net<0?'var(--err)':'var(--lblue)'}"></i></span><small>${I?'Đã chi '+Math.round(S/I*100)+'% thu nhập tháng'+(toSave?' · đã chuyển '+short(toSave)+' vào tiết kiệm':''):'Chưa nhập thu nhập của tháng này (tab Thu nhập)'}</small>`;
+  $('#hFlow').innerHTML=`<div class="fl"><span>Thu<b class="inc">${short(I)||0}</b></span><span>Chi + trả nợ<b>${short(S)||0}</b></span><span>Còn dư<b class="${net<0?'neg':'inc'}">${net<0?'−':''}${short(Math.abs(net))||0}</b></span></div><span class="prog fat"><i style="width:${pc.toFixed(1)}%;background:${net<0?'var(--err)':'var(--lblue)'}"></i></span><small>${I?'Chi tiêu và trả nợ đã dùng '+Math.round(S/I*100)+'% thu nhập tháng'+(toSave?' · đã chuyển '+short(toSave)+' vào tiết kiệm':''):'Chưa nhập thu nhập của tháng này (tab Thu nhập)'}</small>`;
   const LVL={g:'Tốt',w:'Cần chú ý',b:'Cần cải thiện'},rows=[];
   const R=(lab,val,lvl,hint)=>rows.push(`<li class="h ${lvl}"><i></i><span class="hl">${lab}<small>${hint}</small></span><span class="hv"><b>${val}</b>${LVL[lvl]?`<em>${LVL[lvl]}</em>`:''}</span></li>`);
   const names=arr=>esc(arr.map(a=>a.name).join(', '));
@@ -1061,8 +1096,8 @@ function renderHealth(){
   if(cards.length){const L=cards.reduce((s,a)=>s+a.limit,0),used=cards.reduce((s,a)=>s+Math.max(0,a.limit-b[a.id]),0),u=used/L*100;R('Mức dùng thẻ tín dụng',Math.round(u)+'%',u<30?'g':u<50?'w':'b','Dư nợ / hạn mức ('+names(cards)+') · nên dưới 30%');}
   else R('Mức dùng thẻ tín dụng','—','n','Nhập hạn mức và còn lại của thẻ ở tab Thu nhập');
   const saves=accts.filter(a=>a.kind==='save'&&b[a.id]!==null);
-  const past=[1,2,3].map(k=>total(ymAdd(curYM(),-k))).filter(v=>v>0);
-  const avg=past.length?past.reduce((s,v)=>s+v,0)/past.length:total(curYM());
+  const past=[1,2,3].map(k=>outAll(ymAdd(curYM(),-k))).filter(v=>v>0);
+  const avg=past.length?past.reduce((s,v)=>s+v,0)/past.length:outAll(curYM());
   if(saves.length&&avg>0){const fund=saves.reduce((s,a)=>s+b[a.id],0),m=fund/avg;R('Quỹ dự phòng',m.toFixed(1).replace('.',',')+' tháng',m>=6?'g':m>=3?'w':'b','Tiết kiệm ('+names(saves)+') đủ cho bao nhiêu tháng chi · nên 3–6 tháng');}
   else R('Quỹ dự phòng','—','n',saves.length?'Cần thêm dữ liệu chi tiêu':'Nhập số dư tài khoản tiết kiệm ở tab Thu nhập');
   const assets=accts.filter(a=>a.kind!=='card'&&b[a.id]!==null);
