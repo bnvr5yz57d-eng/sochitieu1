@@ -7,440 +7,583 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chi tiêu">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#d5dbe0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16191c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F7FA">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Sổ chi tiêu</title>
 <style>
-/* VOICE: calm, exact money tool; numbers first, no decoration.
-   IDEA: a pocket ledger crossed with a control-room readout.
-   PICTURE: the live month readout + stacked monthly columns; the entry form is the tool itself.
-   COLOUR and TYPE: steel ground, white panels, black ink, alarm red for actions; category hues as data only. system font (SF Pro on iPhone, works offline).
-   LAYOUT: one phone column (max 680px), bottom tab bar, safe-area aware for iOS. */
-:root{color-scheme:light dark;
---bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#22272b);--ink:light-dark(#0d0f10,#f2f4f5);
---mute:light-dark(#5b646c,#9aa4ad);--line:light-dark(#e3e7ea,#33393e);--soft:light-dark(#eef1f3,#2b3136);
---red:#e8251a;--redink:#fff;--ok:light-dark(#1f7a3a,#5fd08a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Bento SaaS guideline: brand blues, cool slate neutrals, semantic status (luôn kèm chữ),
+   bo góc 3 cấp 24/16/12, single-elevation, sidebar 256px (desktop) + header dính, lưới 8/4.
+   Giữ font hệ thống (SF Pro trên iPhone), chỉ thêm tabular-nums cho số liệu. */
+:root{color-scheme:light;
+--brand:#034EA1;--accent:#EE402F;--deep:#0B2447;--royal-d:#1E40AF;--royal:#2563EB;--bright:#3B82F6;--lblue:#60A5FA;--soft:#BFDBFE;--pale:#EFF6FF;
+--bg:#F4F7FA;--surface:#FFFFFF;--surface2:#F1F5F9;--border:#DCE4EE;--border2:#CBD5E1;
+--text:#0F172A;--text2:#475569;--muted:#64748B;--slate:#94A3B8;
+--dsurf:#112D56;--ddeep:#071933;--dborder:rgba(255,255,255,.12);--dtext2:#CBD5E1;
+--ok:#16A34A;--ok-t:#15803D;--ok-bg:#DCFCE7;--warn:#D97706;--warn-t:#92400E;--warn-bg:#FEF3C7;
+--err:#DC2626;--err-t:#B91C1C;--err-bg:#FEE2E2;--info-t:#1D4ED8;
+--r-card:24px;--r-inner:16px;--r-ctl:12px;--gap:20px;--shadow:0 1px 3px rgba(15,23,42,.03)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-button,input{font:inherit;color:inherit}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.num,h1,h2,.big{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px}
-.top h1{margin:0;font-size:22px;line-height:1.1;flex:1}
-.status{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
-.status i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
-.status.ok i{background:var(--ok)}.status.busy i{background:#f0a400}.status.err i{background:var(--red)}
-main{max-width:680px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom))}
-.view[hidden]{display:none}
-.card{background:var(--panel);border-radius:16px;padding:18px;margin-bottom:12px}
-.card h2{margin:0 0 12px;font-size:17px;line-height:1.2;display:flex;align-items:center;gap:8px}
-.card h2 small{font:500 13px -apple-system,system-ui,sans-serif;color:var(--mute);margin-left:auto}
-.banner{background:var(--red);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
-.banner[hidden]{display:none}
+:focus-visible{outline:3px solid var(--soft);outline-offset:2px}
 [hidden]{display:none!important}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:12px;padding:4px}
-.seg button{min-height:42px;border:0;border-radius:9px;background:none;font-weight:600;font-size:15px;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.seg button:disabled{opacity:.35}
-.half{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.amtwrap.sm input{font-size:28px;flex:1;border:0;background:none;font-weight:700;padding:4px 0;outline:none;width:100%;font-variant-numeric:tabular-nums;font-family:-apple-system,"SF Pro Display",system-ui,sans-serif}
-.preview{margin:14px 0 0;font-size:14px;line-height:1.45;color:var(--ink);background:var(--soft);border-radius:10px;padding:10px 12px}
-.preview:empty{display:none}
-.field:disabled{opacity:.55}
-/* iOS Safari: ô ngày/tháng không tự co theo khung -> ép về đúng khung, căn trái */
-input[type=date].field,input[type=month].field{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left;line-height:1.3;color:var(--ink)}
+.tabular-nums{font-variant-numeric:tabular-nums}
+/* ---------- app shell ---------- */
+.shell{display:flex;min-height:100vh}
+.side{display:none}
+.work{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:5;background:rgba(244,247,250,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.top .in{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top .tt{flex:1}
+.top h1{margin:0;font-size:20px;line-height:1.2;font-weight:700;color:var(--text)}
+.top p{margin:0;font-size:12px;color:var(--text2)}
+.status{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;white-space:nowrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-ctl);padding:6px 10px}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--slate)}
+.status.ok i{background:var(--ok)}.status.busy i{background:var(--warn)}.status.err i{background:var(--err)}
+main{flex:1;padding:16px max(12px,env(safe-area-inset-left)) calc(104px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
+.wrap{max-width:1440px;margin:0 auto}
+.bento{display:flex;flex-direction:column;gap:14px}
+.c-main,.c-side{display:contents}           /* mobile: một cột, sắp theo order */
+.bento>*>*{order:3}.bento .o1{order:1}.bento .o2{order:2}
+.row75{display:flex;flex-direction:column;gap:14px}
+.banner{border-radius:var(--r-inner);padding:12px 14px;margin-bottom:14px;font-size:14px;border:1px solid;display:flex;gap:10px;align-items:flex-start}
+.banner::before{content:"";flex:none;width:18px;height:18px;margin-top:1px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.banner.err{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z'/%3E%3C/svg%3E")}
+.banner.info{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E")}
+.banner.err{background:var(--err-bg);color:var(--err-t);border-color:#FECACA}
+.banner.info{background:var(--pale);color:var(--info-t);border-color:var(--soft)}
+/* sidebar (desktop) */
+@media(min-width:1024px){
+  .side{display:flex;position:sticky;top:0;height:100vh;width:256px;flex:none;background:var(--deep);color:#fff;flex-direction:column;justify-content:space-between;padding:16px}
+  .tabs{display:none!important}
+  main{padding:24px 24px 40px}
+  .bento{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:var(--gap);align-items:start}
+  .c-main,.c-side{display:flex;flex-direction:column;gap:var(--gap)}
+  .row75{gap:var(--gap)}
+  .c-main{grid-column:1;grid-row:1}
+  .c-side{grid-column:2;grid-row:1}
+  .toast{bottom:28px!important}
+}
+@media(min-width:1280px){.row75{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}.row75 .split{grid-template-columns:1fr;justify-items:center}.row75 .split>div:last-child{width:100%}}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 0}
+.mark{position:relative;width:36px;height:36px;border-radius:var(--r-inner);background:linear-gradient(135deg,var(--brand),var(--royal));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.mark span{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--deep)}
+.brand b{display:block;font-size:14px;line-height:1}
+.brand small{display:block;font-size:11px;color:var(--soft);margin-top:4px}
+.snav{display:flex;flex-direction:column;gap:4px;margin-top:24px}
+.snav .tab{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 14px;border-radius:var(--r-inner);font-size:13px;color:var(--dtext2);max-width:none;width:100%}
+.snav .tab:hover{background:rgba(255,255,255,.08);color:#fff}
+.snav .tab[aria-selected=true]{background:var(--royal);color:#fff}
+.feat{border-radius:var(--r-inner);background:linear-gradient(135deg,var(--brand),var(--royal));padding:16px;border:1px solid var(--dborder)}
+.feat b{font-size:13px}
+.feat p{font-size:12px;color:var(--soft);margin:4px 0 0}
+.feat button{margin-top:12px;width:100%;min-height:38px;border:0;border-radius:var(--r-ctl);background:#fff;color:var(--deep);font-weight:700;font-size:13px}
+/* bottom tabs (mobile) */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--border)}
+.tab{flex:1;max-width:160px;padding:4px 2px;min-height:54px;border:0;border-radius:var(--r-inner);background:none;font-weight:600;font-size:12px;line-height:1.2;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.tab svg{width:20px;height:20px;flex:none}
+.tabs .tab[aria-selected=true]{background:var(--royal);color:#fff}
+/* ---------- cards & controls ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:20px;box-shadow:var(--shadow)}
+@media(min-width:600px){.card{padding:22px 24px}}
+.card h2{margin:0 0 12px;font-size:17px;line-height:1.25;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text)}
+.card h2 small{font-weight:500;font-size:12.5px;color:var(--muted);margin-left:auto;text-align:right}
+label.lb{display:block;font-size:13px;font-weight:600;color:var(--text2);margin:16px 0 6px}
+.note{font-size:13.5px;color:var(--text2);margin:0}
+.amtwrap{display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--border);padding-bottom:4px}
+.amtwrap:focus-within{border-color:var(--royal)}
+.amtwrap input{flex:1;border:0;background:none;font-weight:700;padding:4px 0;outline:none;width:100%;font-variant-numeric:tabular-nums;color:var(--text)}
+#amt{font-size:clamp(34px,10vw,44px);line-height:1.1}
+.amtwrap.sm input{font-size:28px}
+.amtwrap span{font-weight:600;font-size:20px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--border2);background:var(--surface);border-radius:var(--r-ctl);padding:0 14px;min-height:38px;font-size:14px;font-weight:600;color:var(--text2)}
+.chip:hover{background:var(--pale)}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cat{flex:1 0 auto;white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:var(--r-ctl);border:1.5px solid var(--border);background:var(--surface);font-weight:600;font-size:14.5px;text-align:left;color:var(--text)}
+.cat:hover{background:var(--surface2)}
+.cat[aria-pressed=true]{border-color:var(--royal);background:var(--pale);color:var(--info-t)}
+.cat.x{font-weight:500}
+.catsep{flex-basis:100%;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c);box-shadow:inset 0 0 0 1px rgba(15,23,42,.08)}
+.opts{display:flex;flex-wrap:wrap;gap:6px;background:var(--surface2);border-radius:var(--r-inner);padding:4px}
+.opt{flex:1 0 auto;min-height:40px;border:0;border-radius:var(--r-ctl);background:none;font-weight:600;font-size:14.5px;color:var(--text2);padding:0 12px;white-space:nowrap}
+.opt[aria-pressed=true]{background:var(--royal);color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface2);border-radius:var(--r-inner);padding:4px}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.seg button{min-height:40px;border:0;border-radius:var(--r-ctl);background:none;font-weight:600;font-size:14.5px;color:var(--text2)}
+.seg button[aria-pressed=true]{background:var(--royal);color:#fff}
+.seg button:disabled{opacity:.4}
+.field{width:100%;min-height:48px;border:1px solid var(--border2);background:var(--surface);border-radius:var(--r-ctl);padding:10px 12px;font-size:16px;color:var(--text)}
+.field::placeholder{color:var(--slate)}
+.field:focus{outline:none;border-color:var(--royal);box-shadow:0 0 0 3px var(--pale)}
+.field:disabled{background:var(--surface2);color:var(--muted)}
+select.field{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+/* iOS Safari: ô ngày/tháng không tự co theo khung */
+input[type=date].field,input[type=month].field{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left;line-height:1.3}
 input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}
 input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{margin-left:auto}
-.rlab{font-size:14px;opacity:.8}
-.opt{font-weight:400}
-.prog{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:6px 0 4px}
-.prog i{display:block;height:100%;border-radius:3px}
-.item .a small{display:block;font:500 12px -apple-system,system-ui,sans-serif;color:var(--mute);text-align:right}
-.item.rec .m small{white-space:normal}
-.item.off{opacity:.55}
-.banner.info{background:var(--ink);color:var(--panel)}
-.banner.info b{font-weight:700}
-label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.warn{color:var(--red);font-weight:600}
-#bkInfo{margin:10px 0 0}
-label.lb{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 6px}
-.amtwrap{display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--line);padding-bottom:4px}
-.amtwrap:focus-within{border-color:var(--red)}
-#amt{flex:1;border:0;background:none;font:700 clamp(34px,10vw,44px)/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;padding:4px 0;outline:none;width:100%;font-variant-numeric:tabular-nums}
-.amtwrap span{font:600 22px -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:0 14px;min-height:38px;font-size:14px;font-weight:500}
-.cats{display:flex;flex-wrap:wrap;gap:8px}
-.cat{flex:1 0 auto;white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:none;font-weight:600;font-size:15px;text-align:left}
-.cat[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
-.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
-.field{width:100%;min-height:48px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font-size:16px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.half{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.preview{margin:14px 0 0;font-size:13.5px;line-height:1.5;color:var(--info-t);background:var(--pale);border:1px solid var(--soft);border-radius:var(--r-ctl);padding:10px 12px}
+.preview:empty{display:none}
 .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
-.btn{min-height:50px;border-radius:14px;border:0;padding:0 18px;font-weight:600;font-size:16px}
-.btn.pri{background:var(--red);color:var(--redink);flex:1}
-.btn.sec{background:var(--soft)}
-.btn.del{background:none;color:var(--red);border:1px solid var(--line)}
-.btn[hidden]{display:none}
+.btn{min-height:48px;border-radius:var(--r-ctl);border:1px solid transparent;padding:0 18px;font-weight:600;font-size:15.5px}
+.btn.pri{background:var(--royal);color:#fff;flex:1}
+.btn.pri:hover{background:var(--royal-d)}
+.btn.sec{background:var(--surface);border-color:var(--border2);color:var(--text)}
+.btn.sec:hover{background:var(--surface2)}
+.btn.del{background:var(--surface);color:var(--err-t);border-color:var(--border2)}
+.btn.del.arm{background:var(--err);color:#fff;border-color:var(--err)}
+label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+/* lists */
 .list{list-style:none;margin:0;padding:0}
-.item{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 2px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.item{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 6px;border:0;border-top:1px solid var(--border);background:none;text-align:left;border-radius:0}
+.item:hover{background:rgba(239,246,255,.6)}
 .list li:first-child .item{border-top:0}
 .item .m{flex:1;display:flex;flex-direction:column;line-height:1.3}
-.item .m b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item .m small{color:var(--mute);font-size:13px}
-.item .a{font:600 16px -apple-system,"SF Pro Display",system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.dayh{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mute);padding:14px 2px 4px;border-bottom:1px solid var(--line)}
-.dayh span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
-.empty{color:var(--mute);text-align:center;padding:22px 8px;font-size:15px}
+.item .m b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.item .m small{color:var(--muted);font-size:12.5px}
+.item .a{font-weight:700;font-size:15.5px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text)}
+.item .a.xf{color:var(--text2);font-weight:600}
+.item .a.inc{color:var(--ok-t)}
+.item .a small{display:block;font-weight:500;font-size:12px;color:var(--muted);text-align:right}
+.item.rec .m small{white-space:normal}
+.item.off{opacity:.55}
+.dayh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:14px 6px 6px;border-bottom:1px solid var(--border)}
+.dayh span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0}
+.empty{color:var(--muted);text-align:center;padding:22px 8px;font-size:14.5px;list-style:none}
 .empty .btn{margin-top:10px}
-/* readout */
-.read{background:var(--ink);color:var(--panel);border-radius:16px;padding:16px 18px 18px;margin-bottom:12px}
+.prog{display:block;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin:6px 0 4px}
+.prog i{display:block;height:100%;border-radius:3px}
+/* ---------- hero (brand gradient) + executive (deep blue) ---------- */
+.hero{border-radius:var(--r-card);background:linear-gradient(90deg,var(--deep),var(--brand) 50%,var(--royal));color:#fff;padding:20px}
+.exec{border-radius:var(--r-card);background:var(--deep);color:#fff;padding:20px}
+@media(min-width:600px){.hero,.exec{padding:24px}}
+.exec h2{margin:0 0 12px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;color:#fff}
+.exec h2 small{font-weight:500;font-size:12.5px;color:var(--dtext2);margin-left:auto}
+.nest{border-radius:var(--r-inner);background:var(--dsurf);border:1px solid var(--dborder);padding:4px 14px}
+.inset{border-radius:var(--r-inner);background:var(--ddeep);padding:14px;margin-bottom:12px}
 .mnav{display:flex;align-items:center;gap:8px}
-.mnav b{flex:1;font:600 16px -apple-system,"SF Pro Display",system-ui,sans-serif;text-align:center}
-.arw{width:44px;height:44px;border-radius:12px;border:0;background:color-mix(in srgb,var(--panel) 14%,transparent);color:inherit;font-size:20px}
-.arw:disabled{opacity:.3}
-.big{font-size:clamp(36px,11vw,52px);font-weight:700;line-height:1.05;margin:10px 0 6px;white-space:nowrap}
-.big small{font-size:.45em;opacity:.7;margin-left:4px}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;opacity:.85}
-.kpis b{display:block;font:600 16px -apple-system,"SF Pro Display",system-ui,sans-serif;opacity:1;white-space:nowrap}
-.up{color:#ff8a80}.down{color:#7ee2a0}
-/* monthly columns */
+.mnav b{flex:1;font-weight:700;font-size:15px;text-align:center}
+.arw{width:40px;height:40px;border-radius:var(--r-ctl);border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.12);color:#fff;font-size:20px;line-height:1}
+.arw:disabled{opacity:.35}
+.hl{font-size:12.5px;color:var(--soft);margin-top:12px}
+.exec .hl{color:var(--dtext2);margin-top:0}
+.big{font-size:clamp(34px,10vw,46px);font-weight:700;line-height:1.05;margin:4px 0 14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big small{font-size:.45em;opacity:.75;margin-left:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{border-radius:var(--r-inner);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);padding:10px 12px;font-size:12px;color:var(--soft);line-height:1.3}
+.exec .tile{background:var(--dsurf);border-color:var(--dborder);color:var(--dtext2)}
+.tile b{display:block;font-size:16px;color:#fff;margin-top:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:var(--r-ctl);padding:1px 9px;font-size:13px}
+.pill.up{background:var(--err-bg);color:var(--err-t)}
+.pill.down{background:var(--ok-bg);color:var(--ok-t)}
+/* ---------- monthly columns ---------- */
 .bars{display:flex;gap:6px;height:230px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:2px;scrollbar-width:thin}
-.col{flex:1 0 46px;display:flex;flex-direction:column;height:100%;border:0;background:none;padding:0;scroll-snap-align:end;border-radius:10px}
-.col .cv{font:600 12px -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--mute);text-align:center;height:18px;white-space:nowrap}
+.col{flex:1 0 46px;display:flex;flex-direction:column;height:100%;border:0;background:none;padding:0;scroll-snap-align:end;border-radius:var(--r-ctl)}
+.col .cv{font-weight:600;font-size:11.5px;color:var(--muted);text-align:center;height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .col .tr{flex:1;display:flex;align-items:flex-end;padding:0 5px}
-.col .st{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;opacity:.55;transition:opacity .2s}
+.col .st{width:100%;display:flex;flex-direction:column-reverse;border-radius:8px 8px 3px 3px;overflow:hidden;opacity:.5;transition:opacity .2s}
 .col .st div{width:100%}
-.col .cl{font-size:12px;line-height:1.25;color:var(--mute);text-align:center;padding-top:6px;height:38px}
+.col .cl{font-size:11.5px;line-height:1.3;color:var(--muted);text-align:center;padding-top:6px;height:40px}
 .col[aria-pressed=true] .st{opacity:1}
-.col[aria-pressed=true] .cv,.col[aria-pressed=true] .cl{color:var(--ink);font-weight:700}
-.col[aria-pressed=true] .cl b{background:var(--red);color:#fff;border-radius:6px;padding:0 5px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:10px}
+.col[aria-pressed=true] .cv,.col[aria-pressed=true] .cl{color:var(--text);font-weight:700}
+.col[aria-pressed=true] .cl b{background:var(--royal);color:#fff;border-radius:var(--r-ctl);padding:0 7px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--text2);margin-top:12px}
 .legend span{display:flex;align-items:center;gap:6px}
-/* categories */
+/* ---------- categories ---------- */
 .split{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
 .donut{position:relative;width:150px;height:150px}
 .donut svg{width:100%;height:100%;transform:rotate(-90deg)}
-.donut circle{transition:opacity .2s}
 .donut .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15}
-.donut .ctr b{font:700 22px -apple-system,"SF Pro Display",system-ui,sans-serif}
-.donut .ctr small{font-size:12px;color:var(--mute);max-width:90px}
-.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;width:100%;border:0;background:none;padding:9px 8px;border-radius:10px;text-align:left;min-height:48px}
-.crow[aria-pressed=true]{background:color-mix(in srgb,var(--c) 14%,transparent)}
+.donut .ctr b{font-weight:700;font-size:21px;font-variant-numeric:tabular-nums}
+.donut .ctr small{font-size:11.5px;color:var(--muted);max-width:90px}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;width:100%;border:1.5px solid transparent;background:none;padding:8px 10px;border-radius:var(--r-ctl);text-align:left;min-height:48px}
+.crow:hover{background:var(--surface2)}
+.crow[aria-pressed=true]{background:var(--pale);border-color:var(--soft)}
 .crow.zero{opacity:.45}
-.crow .n{font-weight:600;font-size:15px}
-.crow .v{font:600 15px -apple-system,"SF Pro Display",system-ui,sans-serif;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
-.crow .v small{font:500 12px -apple-system,system-ui,sans-serif;color:var(--mute);display:block}
-.crow .bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
-.crow .bar i{display:block;height:100%;background:var(--c);border-radius:3px}
-.filt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.filt .chip{min-height:34px}
-.foot{font-size:14px;color:var(--mute)}
-.foot b{color:var(--ink);font-weight:600}
-.foot h2{color:var(--ink)}
-textarea.csv{width:100%;height:140px;margin-top:10px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px}
-textarea.csv[hidden]{display:none}
-/* tabs + toast */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.tab{flex:1;max-width:160px;padding:4px 2px;min-height:54px;border:0;border-radius:14px;background:none;font-weight:600;font-size:12px;line-height:1.2;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
-.tab svg{width:20px;height:20px}
-.tab[aria-selected=true]{background:var(--panel);color:var(--ink)}
-.toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:7;background:var(--ink);color:var(--panel);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:14px;width:max-content;max-width:calc(100vw - 24px);transition:.25s}
-.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast button{border:0;background:var(--red);color:#fff;border-radius:8px;min-height:34px;padding:0 12px;font-weight:600}
-.toast button[hidden]{display:none}
-@media(max-width:420px){.split{grid-template-columns:1fr;justify-items:center}.split>div:last-child{width:100%}.row2{grid-template-columns:1fr}}
-/* accounts + health */
-.seg.three{grid-template-columns:repeat(3,1fr)}
-.catsep{flex-basis:100%;font-size:13px;font-weight:600;color:var(--mute);margin:6px 0 -2px}
-.inc{color:var(--ok)}.neg{color:var(--red)}
-.note{font-size:14px;color:var(--mute);margin:0}
-.accts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.acc{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:0;border-radius:16px;padding:14px 16px;background:var(--panel);min-height:100px}
-.acc.visa{grid-column:1/-1;background:var(--ink);color:var(--panel)}
-.acc .an{font-weight:700;font-size:15px;display:flex;flex-direction:column;line-height:1.25}
-.acc .an small{font-weight:500;font-size:12px;opacity:.7}
-.acc .av{font:700 clamp(22px,6.4vw,30px)/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.crow .n{font-weight:600;font-size:14.5px}
+.crow .v{font-weight:700;font-size:14.5px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.crow .v small{font-weight:500;font-size:11.5px;color:var(--muted);display:block}
+.crow .bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.crow .bar i{display:block;height:100%;background:var(--c);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(15,23,42,.06)}
+.filt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--text2)}
+.foot{font-size:14px;color:var(--text2)}
+.foot b{color:var(--text);font-weight:600}
+.warn{color:var(--err-t);font-weight:600}
+#bkInfo{margin:10px 0 0}
+/* ---------- accounts ---------- */
+.accts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.acc{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:1px solid var(--border);border-radius:var(--r-inner);padding:14px 16px;background:var(--surface);min-height:108px;color:var(--text)}
+.acc:hover{border-color:var(--soft);background:var(--pale)}
+.acc.card{grid-column:1/-1;background:var(--deep);color:#fff;border-color:var(--deep)}
+.acc.card:hover{background:var(--dsurf)}
+.acc .an{font-weight:700;font-size:14.5px;display:flex;flex-direction:column;line-height:1.25}
+.acc .an small{font-weight:500;font-size:12px;color:var(--muted)}
+.acc.card .an small{color:var(--dtext2)}
+.acc .av{font-weight:700;font-size:clamp(18px,5.2vw,26px);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .acc .av small{font-size:.5em;opacity:.7;margin-left:3px}
-.acc .av.none{font-size:14px;font-weight:600;color:var(--red)}
-.acc.visa .av.none{color:#ff8a80}
-.acc .prog{width:100%;margin:2px 0 0;background:color-mix(in srgb,var(--panel) 22%,transparent)}
-.acc .as{font-size:12.5px;opacity:.85;line-height:1.35}
-#hFlow small{display:block;font-size:13px;color:var(--mute)}
-.fl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:var(--mute)}
-.fl b{display:block;font:700 22px -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-.fl b.inc{color:var(--ok)}.fl b.neg{color:var(--red)}
+.acc .av.none{font-size:13.5px;font-weight:600;color:var(--royal)}
+.acc.card .av.none{color:var(--lblue)}
+.acc .av.neg{color:var(--err-t)}
+.acc .kd{font-size:11px;font-weight:600;color:var(--info-t);background:var(--pale);border-radius:var(--r-ctl);padding:1px 7px;margin-top:auto}
+.acc.card .prog{width:100%;margin:2px 0 0;background:var(--ddeep)}
+.acc .as{font-size:12px;color:var(--dtext2);line-height:1.4}
+.acc.add{border:1.5px dashed var(--border2);background:var(--surface2);align-items:center;justify-content:center;text-align:center;color:var(--royal);gap:2px}
+.acc.add:hover{background:var(--pale);border-color:var(--royal)}
+.acc.add .plus{font-size:26px;line-height:1;font-weight:500}
+.acc.add span{font-weight:700;font-size:14px}
+.acc.add small{font-size:11.5px;color:var(--muted)}
+/* ---------- financial health ---------- */
+#hFlow small{display:block;font-size:12.5px;color:var(--muted)}
+.fl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12.5px;color:var(--muted)}
+.fl b{display:block;font-weight:700;font-size:21px;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fl b.inc{color:var(--ok-t)}.fl b.neg{color:var(--err-t)}
 .prog.fat{height:10px;margin:10px 0 6px}
 .hlist{list-style:none;margin:12px 0 0;padding:0}
-.h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
-.h i{width:12px;height:12px;border-radius:50%;background:var(--line)}
-.h.g i{background:var(--ok)}.h.w i{background:#f0a400}.h.b i{background:var(--red)}
-.h .hl{display:flex;flex-direction:column;font-weight:600;font-size:15px;line-height:1.3}
-.h .hl small{font-weight:400;font-size:12.5px;color:var(--mute)}
-.h b{font:700 17px -apple-system,"SF Pro Display",system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.h.n b{color:var(--mute)}
+.h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--border)}
+.h i{width:12px;height:12px;border-radius:50%;background:var(--border2)}
+.h.g i{background:var(--ok)}.h.w i{background:var(--warn)}.h.b i{background:var(--err)}
+.h .hl{display:flex;flex-direction:column;font-weight:600;font-size:14.5px;line-height:1.3;color:var(--text);margin:0}
+.h .hl small{font-weight:400;font-size:12px;color:var(--muted)}
+.h .hv{text-align:right}
+.h .hv b{display:block;font-weight:700;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.h .hv em{display:inline-block;font-style:normal;font-size:11px;font-weight:600;border-radius:var(--r-ctl);padding:1px 7px;margin-top:2px}
+.h.g em{background:var(--ok-bg);color:var(--ok-t)}.h.w em{background:var(--warn-bg);color:var(--warn-t)}.h.b em{background:var(--err-bg);color:var(--err-t)}
+.h.n .hv b{color:var(--slate)}
+.hlist li:first-child{border-top:0}
+.exec .fl{color:var(--dtext2)}.exec .fl b{color:#fff}.exec .fl b.inc{color:var(--lblue)}
+.exec .fl b.neg{display:inline-block;background:var(--err-bg);color:var(--err-t);border-radius:var(--r-ctl);padding:0 8px;font-size:18px}
+.exec #hFlow small{color:var(--dtext2)}
+.exec .prog{background:var(--dsurf)}
+.exec .hlist{margin:0}
+.exec .h{border-top-color:var(--dborder)}
+.exec .h .hl{color:#fff}.exec .h .hl small{color:var(--dtext2)}
+.exec .h .hv b{color:#fff}.exec .h.n .hv b{color:var(--dtext2)}
+.exec .h.n i{background:var(--dborder)}
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:7;background:var(--deep);color:#fff;border-radius:var(--r-inner);padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:14px;width:max-content;max-width:calc(100vw - 24px);transition:.25s;box-shadow:var(--shadow)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:var(--royal);color:#fff;border-radius:var(--r-ctl);min-height:34px;padding:0 12px;font-weight:600}
+@media(max-width:420px){.split{grid-template-columns:1fr;justify-items:center}.split>div:last-child{width:100%}.row2{grid-template-columns:1fr}.tiles{gap:6px}.tile{padding:8px 9px}.tile b{font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="top">
-  <h1>Sổ chi tiêu</h1>
-  <div class="status" id="status" role="status"><i></i><span>Đang kết nối…</span></div>
-</header>
+<div class="shell">
+  <!-- Sidebar (desktop) -->
+  <aside class="side">
+    <div>
+      <div class="brand"><div class="mark">₫<span></span></div><div><b>Sổ chi tiêu</b><small>Sức khỏe tài chính</small></div></div>
+      <nav class="snav" aria-label="Điều hướng">
+        <button class="tab" data-v="nhap" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nhập chi</button>
+        <button class="tab" data-v="thu-nhap" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v4h16v-4"/></svg>Thu nhập &amp; tài khoản</button>
+        <button class="tab" data-v="thong-ke" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Thống kê</button>
+        <button class="tab" data-v="dinh-ky" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Định kỳ</button>
+      </nav>
+    </div>
+    <div class="feat">
+      <b>Sao lưu dữ liệu</b>
+      <p id="sideBk">Dữ liệu chỉ nằm trên máy này.</p>
+      <button type="button" id="sideBkBtn">Sao lưu ngay</button>
+    </div>
+  </aside>
 
-<main>
-  <div class="banner info" id="hint" hidden></div>
-  <div class="banner" id="banner" hidden></div>
-
-  <!-- NHẬP -->
-  <section class="view" id="v-nhap" aria-label="Nhập khoản chi">
-    <form class="card" id="form" autocomplete="off" novalidate>
-      <h2 id="formTitle">Khoản chi mới</h2>
-      <label class="lb" for="amt">Số tiền</label>
-      <div class="amtwrap"><input id="amt" inputmode="numeric" placeholder="0" aria-label="Số tiền (đồng)"><span>đ</span></div>
-      <div class="chips" id="chips">
-        <button type="button" class="chip" data-z="1">+000</button>
-        <button type="button" class="chip" data-v="20000">20k</button>
-        <button type="button" class="chip" data-v="50000">50k</button>
-        <button type="button" class="chip" data-v="100000">100k</button>
-        <button type="button" class="chip" data-v="200000">200k</button>
-        <button type="button" class="chip" data-v="500000">500k</button>
+  <div class="work">
+    <header class="top">
+      <div class="in">
+        <div class="tt"><h1 id="pgTitle">Nhập chi</h1><p id="pgSub"></p></div>
+        <div class="status" id="status" role="status"><i></i><span>Đang tải…</span></div>
       </div>
+    </header>
 
-      <label class="lb">Loại</label>
-      <div class="cats" id="cats" role="group" aria-label="Loại chi"></div>
-      <div id="srcWrap">
-        <label class="lb">Nguồn chi</label>
-        <div class="seg three" id="src" role="group" aria-label="Nguồn chi">
-          <button type="button" data-s="acb" aria-pressed="true">ACB</button>
-          <button type="button" data-s="vpb" aria-pressed="false">VPB</button>
-          <button type="button" data-s="visa" aria-pressed="false">Visa</button>
+    <main><div class="wrap">
+      <div class="banner info" id="hint" hidden></div>
+      <div class="banner err" id="banner" hidden></div>
+
+      <!-- NHẬP CHI -->
+      <section class="view" id="v-nhap" aria-label="Nhập khoản chi"><div class="bento">
+        <div class="c-main">
+          <form class="card" id="form" autocomplete="off" novalidate>
+            <h2 id="formTitle">Khoản chi mới</h2>
+            <label class="lb" for="amt">Số tiền</label>
+            <div class="amtwrap"><input id="amt" inputmode="numeric" placeholder="0" aria-label="Số tiền (đồng)"><span>đ</span></div>
+            <div class="chips" id="chips">
+              <button type="button" class="chip" data-z="1">+000</button>
+              <button type="button" class="chip" data-v="20000">20k</button>
+              <button type="button" class="chip" data-v="50000">50k</button>
+              <button type="button" class="chip" data-v="100000">100k</button>
+              <button type="button" class="chip" data-v="200000">200k</button>
+              <button type="button" class="chip" data-v="500000">500k</button>
+            </div>
+            <label class="lb">Loại</label>
+            <div class="cats" id="cats" role="group" aria-label="Loại chi"></div>
+            <label class="lb" id="srcLb">Nguồn chi</label>
+            <div class="opts" id="src" role="group" aria-label="Nguồn chi"></div>
+            <p class="preview" id="xHint"></p>
+            <div class="row2">
+              <div><label class="lb" for="date">Ngày</label><input class="field" type="date" id="date"></div>
+              <div><label class="lb" for="note">Ghi chú</label><input class="field" id="note" maxlength="200" placeholder="VD: cơm trưa" list="notes"></div>
+            </div>
+            <datalist id="notes"></datalist>
+            <div class="actions">
+              <button type="submit" class="btn pri" id="save">Lưu khoản chi</button>
+              <button type="button" class="btn sec" id="cancel" hidden>Huỷ</button>
+              <button type="button" class="btn del" id="delete" hidden>Xoá</button>
+            </div>
+          </form>
         </div>
-      </div>
-      <p class="preview" id="xHint"></p>
-
-      <div class="row2">
-        <div><label class="lb" for="date">Ngày</label><input class="field" type="date" id="date"></div>
-        <div><label class="lb" for="note">Ghi chú</label><input class="field" id="note" maxlength="200" placeholder="VD: cơm trưa" list="notes"></div>
-      </div>
-      <datalist id="notes"></datalist>
-
-      <div class="actions">
-        <button type="submit" class="btn pri" id="save">Lưu khoản chi</button>
-        <button type="button" class="btn sec" id="cancel" hidden>Huỷ</button>
-        <button type="button" class="btn del" id="delete" hidden>Xoá</button>
-      </div>
-    </form>
-
-    <div class="card">
-      <h2>Vừa nhập <small id="todaySum"></small></h2>
-      <ul class="list" id="recent"></ul>
-    </div>
-  </section>
-
-  <!-- THU NHẬP + TÀI KHOẢN -->
-  <section class="view" id="v-thu-nhap" aria-label="Thu nhập và tài khoản" hidden>
-    <div class="accts" id="accts"></div>
-
-    <form class="card" id="balForm" autocomplete="off" novalidate hidden>
-      <h2 id="balTitle">Cập nhật số dư</h2>
-      <p class="note" id="balNote"></p>
-      <div id="balLimitWrap">
-        <label class="lb" for="balLimit">Hạn mức thẻ</label>
-        <div class="amtwrap sm"><input id="balLimit" class="money" inputmode="numeric" placeholder="0"><span>đ</span></div>
-      </div>
-      <label class="lb" for="balAmt" id="balAmtLb">Số dư hiện tại</label>
-      <div class="amtwrap sm"><input id="balAmt" class="money" inputmode="numeric" placeholder="0"><span>đ</span></div>
-      <div class="actions">
-        <button type="submit" class="btn pri">Lưu số dư</button>
-        <button type="button" class="btn sec" id="balCancel">Huỷ</button>
-      </div>
-    </form>
-
-    <form class="card" id="iform" autocomplete="off" novalidate>
-      <h2><span id="iTitle">Khoản thu mới</span> <small>cộng vào ACB</small></h2>
-      <label class="lb" for="iAmt">Số tiền</label>
-      <div class="amtwrap sm"><input id="iAmt" class="money" inputmode="numeric" placeholder="0" aria-label="Số tiền thu (đồng)"><span>đ</span></div>
-      <label class="lb">Loại thu</label>
-      <div class="seg" id="iKind" role="group" aria-label="Loại thu">
-        <button type="button" data-k="luong" aria-pressed="true">Lương</button>
-        <button type="button" data-k="khac" aria-pressed="false">Khác</button>
-      </div>
-      <div class="row2">
-        <div><label class="lb" for="iDate">Ngày thu</label><input class="field" type="date" id="iDate"></div>
-        <div><label class="lb" for="iNote">Ghi chú</label><input class="field" id="iNote" maxlength="200" placeholder="VD: lương T11, dự án ngoài"></div>
-      </div>
-      <div class="actions">
-        <button type="submit" class="btn pri" id="iSave">Lưu khoản thu</button>
-        <button type="button" class="btn sec" id="iCancel" hidden>Huỷ</button>
-        <button type="button" class="btn del" id="iDel" hidden>Xoá</button>
-      </div>
-    </form>
-
-    <div class="card">
-      <h2>Các khoản thu <small id="iSumAll"></small></h2>
-      <div id="iList"></div>
-    </div>
-  </section>
-
-  <!-- THỐNG KÊ -->
-  <section class="view" id="v-thong-ke" aria-label="Thống kê" hidden>
-    <div class="read">
-      <div class="mnav">
-        <button class="arw" id="prevM" aria-label="Tháng trước">‹</button>
-        <b id="mTitle"></b>
-        <button class="arw" id="nextM" aria-label="Tháng sau">›</button>
-      </div>
-      <div class="big" id="mTotal">0<small>đ</small></div>
-      <div class="kpis">
-        <div>So tháng trước<b id="kDiff">—</b></div>
-        <div>Số khoản<b id="kCount">0</b></div>
-        <div>TB / ngày<b id="kAvg">0</b></div>
-      </div>
-    </div>
-
-    <div class="card" id="health">
-      <h2>Sức khỏe tài chính <small id="hMonth"></small></h2>
-      <div id="hFlow"></div>
-      <ul class="hlist" id="hList"></ul>
-    </div>
-
-    <div class="card">
-      <h2>Tổng chi theo tháng <small>chạm cột để chọn tháng</small></h2>
-      <div class="bars" id="bars"></div>
-      <div class="legend" id="legend"></div>
-    </div>
-
-    <div class="card">
-      <h2>Tỉ lệ theo loại <small id="catHint">chạm loại để xem chi tiết</small></h2>
-      <div class="split">
-        <div class="donut"><svg viewBox="0 0 42 42" id="donut" aria-hidden="true"></svg><div class="ctr" id="dCtr"></div></div>
-        <div id="crows"></div>
-      </div>
-    </div>
-
-    <div class="card" id="detail">
-      <h2 id="dTitle">Các khoản chi trong tháng</h2>
-      <div class="filt" id="filt" hidden></div>
-      <div id="dList"></div>
-    </div>
-
-    <div class="card foot" id="data">
-      <h2>Dữ liệu &amp; sao lưu</h2>
-      <div id="allTime"></div>
-      <p id="bkInfo"></p>
-      <div class="actions">
-        <button class="btn pri" id="expJson" type="button">Sao lưu (.json)</button>
-        <button class="btn sec" id="expCsv" type="button">Xuất Excel (.csv)</button>
-        <label class="btn sec" for="impFile">Khôi phục / nhập file</label>
-      </div>
-      <input type="file" id="impFile" accept=".json,.csv,application/json,text/csv,text/plain" hidden>
-    </div>
-  </section>
-  <!-- ĐỊNH KỲ -->
-  <section class="view" id="v-dinh-ky" aria-label="Khoản định kỳ" hidden>
-    <div class="read">
-      <div class="rlab">Chi cố định mỗi tháng</div>
-      <div class="big" id="rSum">0<small>đ</small></div>
-      <div class="kpis">
-        <div>Vay / trả góp<b id="rLoanSum">0</b></div>
-        <div>Hằng tháng<b id="rFixSum">0</b></div>
-        <div>Dư nợ còn lại<b id="rDebt">0</b></div>
-      </div>
-    </div>
-
-    <form class="card" id="rform" autocomplete="off" novalidate>
-      <h2 id="rTitle">Thêm khoản định kỳ</h2>
-      <div class="seg" id="rKind" role="group" aria-label="Loại khoản">
-        <button type="button" data-k="loan" aria-pressed="true">Vay / trả góp</button>
-        <button type="button" data-k="fixed" aria-pressed="false">Chi phí hằng tháng</button>
-      </div>
-      <label class="lb" for="rName">Tên khoản</label>
-      <input class="field" id="rName" maxlength="80" placeholder="VD: Trả góp iPhone">
-      <label class="lb" for="rAmt">Số tiền mỗi tháng</label>
-      <div class="amtwrap sm"><input id="rAmt" inputmode="numeric" placeholder="0" aria-label="Số tiền mỗi tháng (đồng)"><span>đ</span></div>
-      <label class="lb">Ghi vào loại chi</label>
-      <div class="cats" id="rCats" role="group" aria-label="Loại chi"></div>
-      <label class="lb">Trả từ</label>
-      <div class="seg three" id="rSrc" role="group" aria-label="Trả từ nguồn">
-        <button type="button" data-s="acb" aria-pressed="true">ACB</button>
-        <button type="button" data-s="vpb" aria-pressed="false">VPB</button>
-        <button type="button" data-s="visa" aria-pressed="false">Visa</button>
-      </div>
-      <div id="rBlkWrap" hidden>
-        <label class="lb">Hạn mức Visa cho khoản trả góp này</label>
-        <div class="seg" id="rBlk" role="group" aria-label="Hạn mức Visa">
-          <button type="button" data-b="1" aria-pressed="true">Trừ hạn mức ngay</button>
-          <button type="button" data-b="0" aria-pressed="false">Số dư đã trừ sẵn</button>
+        <div class="c-side">
+          <div class="exec">
+            <div class="hl">Chi tiêu tháng này</div>
+            <div class="big" id="sumMonth">0<small>đ</small></div>
+            <div class="tiles">
+              <div class="tile">Hôm nay<b id="sumToday">0</b></div>
+              <div class="tile">Số khoản<b id="sumCount">0</b></div>
+              <div class="tile">Thu − chi<b id="sumNet">0</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Vừa nhập <small id="todaySum"></small></h2>
+            <ul class="list" id="recent"></ul>
+          </div>
         </div>
-      </div>
-      <div class="half loanOnly">
-        <div><label class="lb" for="rTotal">Tổng số tháng phải trả</label><input class="field" id="rTotal" type="number" inputmode="numeric" min="1" max="600" placeholder="12"></div>
-        <div><label class="lb" for="rLeft">Số tháng còn lại</label><input class="field" id="rLeft" type="number" inputmode="numeric" min="0" max="600" placeholder="12"></div>
-      </div>
-      <div class="half">
-        <div><label class="lb" for="rDay">Ngày ghi mỗi tháng</label><input class="field" id="rDay" type="number" inputmode="numeric" min="1" max="31"></div>
-        <div><label class="lb" for="rStart">Bắt đầu ghi từ tháng</label><input class="field" id="rStart" type="month"></div>
-      </div>
-      <p class="preview" id="rPreview"></p>
-      <div class="actions">
-        <button type="submit" class="btn pri" id="rSave">Lưu khoản định kỳ</button>
-        <button type="button" class="btn sec" id="rCancel" hidden>Huỷ</button>
-        <button type="button" class="btn sec" id="rPause" hidden>Tạm dừng</button>
-        <button type="button" class="btn del" id="rDel" hidden>Xoá</button>
-      </div>
-    </form>
+      </div></section>
 
-    <div class="card">
-      <h2>Vay / trả góp <small id="cLoan"></small></h2>
-      <ul class="list" id="lLoan"></ul>
-    </div>
-    <div class="card">
-      <h2>Chi phí hằng tháng <small id="cFix"></small></h2>
-      <ul class="list" id="lFix"></ul>
-    </div>
-  </section>
+      <!-- THU NHẬP + TÀI KHOẢN -->
+      <section class="view" id="v-thu-nhap" aria-label="Thu nhập và tài khoản" hidden><div class="bento">
+        <div class="c-main">
+          <div class="card">
+            <h2>Tài khoản &amp; nguồn tiền <small>chạm để sửa · thêm mới</small></h2>
+            <div class="accts" id="accts"></div>
+          </div>
 
-</main>
+          <form class="card" id="acForm" autocomplete="off" novalidate hidden>
+            <h2 id="acTitle">Thêm tài khoản</h2>
+            <label class="lb" for="acName">Tên tài khoản</label>
+            <input class="field" id="acName" maxlength="24" placeholder="VD: Techcombank, MoMo, Tiền mặt">
+            <label class="lb" for="acDesc">Mô tả</label>
+            <input class="field" id="acDesc" maxlength="40" placeholder="VD: Quỹ đầu tư, ví điện tử…">
+            <label class="lb">Loại tài khoản</label>
+            <div class="seg three" id="acKind" role="group" aria-label="Loại tài khoản">
+              <button type="button" data-k="pay" aria-pressed="true">Thanh toán</button>
+              <button type="button" data-k="save" aria-pressed="false">Tiết kiệm</button>
+              <button type="button" data-k="card" aria-pressed="false">Thẻ tín dụng</button>
+            </div>
+            <div id="acLimitWrap" hidden>
+              <label class="lb" for="acLimit">Hạn mức thẻ</label>
+              <div class="amtwrap sm"><input id="acLimit" class="money" inputmode="numeric" placeholder="0"><span>đ</span></div>
+            </div>
+            <label class="lb" for="acBal" id="acBalLb">Số dư hiện tại</label>
+            <div class="amtwrap sm"><input id="acBal" class="money" inputmode="numeric" placeholder="Để trống nếu chưa muốn nhập"><span>đ</span></div>
+            <label class="lb" for="acFrom" id="acFromLb">Khi chuyển khoản vào tài khoản này, mặc định chuyển từ</label>
+            <select class="field" id="acFrom"></select>
+            <p class="preview" id="acInfo"></p>
+            <div class="actions">
+              <button type="submit" class="btn pri" id="acSave">Lưu tài khoản</button>
+              <button type="button" class="btn sec" id="acCancel">Huỷ</button>
+              <button type="button" class="btn del" id="acDel" hidden>Xoá tài khoản</button>
+            </div>
+          </form>
+
+          <form class="card" id="iform" autocomplete="off" novalidate>
+            <h2><span id="iTitle">Khoản thu mới</span></h2>
+            <label class="lb" for="iAmt">Số tiền</label>
+            <div class="amtwrap sm"><input id="iAmt" class="money" inputmode="numeric" placeholder="0" aria-label="Số tiền thu (đồng)"><span>đ</span></div>
+            <label class="lb">Loại thu</label>
+            <div class="seg" id="iKind" role="group" aria-label="Loại thu">
+              <button type="button" data-k="luong" aria-pressed="true">Lương</button>
+              <button type="button" data-k="khac" aria-pressed="false">Khác</button>
+            </div>
+            <label class="lb">Nhận vào tài khoản</label>
+            <div class="opts" id="iTo" role="group" aria-label="Nhận vào tài khoản"></div>
+            <div class="row2">
+              <div><label class="lb" for="iDate">Ngày thu</label><input class="field" type="date" id="iDate"></div>
+              <div><label class="lb" for="iNote">Ghi chú</label><input class="field" id="iNote" maxlength="200" placeholder="VD: lương T11, dự án ngoài"></div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn pri" id="iSave">Lưu khoản thu</button>
+              <button type="button" class="btn sec" id="iCancel" hidden>Huỷ</button>
+              <button type="button" class="btn del" id="iDel" hidden>Xoá</button>
+            </div>
+          </form>
+        </div>
+        <div class="c-side">
+          <div class="exec">
+            <div class="hl">Tài sản ròng</div>
+            <div class="big" id="nwBig">—</div>
+            <div class="tiles">
+              <div class="tile">Tiền đang có<b id="nwCash">—</b></div>
+              <div class="tile">Dư nợ thẻ<b id="nwCard">—</b></div>
+              <div class="tile">Thu tháng này<b id="nwInc">0</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Các khoản thu <small id="iSumAll"></small></h2>
+            <div id="iList"></div>
+          </div>
+        </div>
+      </div></section>
+
+      <!-- THỐNG KÊ -->
+      <section class="view" id="v-thong-ke" aria-label="Thống kê" hidden><div class="bento">
+        <div class="c-main">
+          <div class="hero o1">
+            <div class="mnav">
+              <button class="arw" id="prevM" aria-label="Tháng trước" type="button">‹</button>
+              <b id="mTitle"></b>
+              <button class="arw" id="nextM" aria-label="Tháng sau" type="button">›</button>
+            </div>
+            <div class="hl">Tổng chi tiêu</div>
+            <div class="big" id="mTotal">0<small>đ</small></div>
+            <div class="tiles">
+              <div class="tile">So tháng trước<b id="kDiff">—</b></div>
+              <div class="tile">Số khoản<b id="kCount">0</b></div>
+              <div class="tile">TB / ngày<b id="kAvg">0</b></div>
+            </div>
+          </div>
+          <div class="row75">
+          <div class="card">
+            <h2>Tổng chi theo tháng <small>chạm cột để chọn tháng</small></h2>
+            <div class="bars" id="bars"></div>
+            <div class="legend" id="legend"></div>
+          </div>
+          <div class="card">
+            <h2>Tỉ lệ theo loại <small>chạm loại để xem chi tiết</small></h2>
+            <div class="split">
+              <div class="donut"><svg viewBox="0 0 42 42" id="donut" aria-hidden="true"></svg><div class="ctr" id="dCtr"></div></div>
+              <div id="crows"></div>
+            </div>
+          </div>
+          </div>
+          <div class="card" id="detail">
+            <h2 id="dTitle">Các khoản chi trong tháng</h2>
+            <div class="filt" id="filt" hidden></div>
+            <div id="dList"></div>
+          </div>
+          <div class="card foot" id="data">
+            <h2>Dữ liệu &amp; sao lưu</h2>
+            <div id="allTime"></div>
+            <p id="bkInfo"></p>
+            <div class="actions">
+              <button class="btn pri" id="expJson" type="button">Sao lưu (.json)</button>
+              <button class="btn sec" id="expCsv" type="button">Xuất Excel (.csv)</button>
+              <label class="btn sec" for="impFile">Khôi phục / nhập file</label>
+            </div>
+            <input type="file" id="impFile" accept=".json,.csv,application/json,text/csv,text/plain" hidden>
+          </div>
+        </div>
+        <div class="c-side">
+          <div class="exec o2" id="health">
+            <h2>Sức khỏe tài chính <small id="hMonth"></small></h2>
+            <div class="inset" id="hFlow"></div>
+            <div class="nest"><ul class="hlist" id="hList"></ul></div>
+          </div>
+        </div>
+      </div></section>
+
+      <!-- ĐỊNH KỲ -->
+      <section class="view" id="v-dinh-ky" aria-label="Khoản định kỳ" hidden><div class="bento">
+        <div class="c-main">
+          <form class="card" id="rform" autocomplete="off" novalidate>
+            <h2 id="rTitle">Thêm khoản định kỳ</h2>
+            <div class="seg" id="rKind" role="group" aria-label="Loại khoản">
+              <button type="button" data-k="loan" aria-pressed="true">Vay / trả góp</button>
+              <button type="button" data-k="fixed" aria-pressed="false">Chi phí hằng tháng</button>
+            </div>
+            <label class="lb" for="rName">Tên khoản</label>
+            <input class="field" id="rName" maxlength="80" placeholder="VD: Trả góp iPhone">
+            <label class="lb" for="rAmt">Số tiền mỗi tháng</label>
+            <div class="amtwrap sm"><input id="rAmt" inputmode="numeric" placeholder="0" aria-label="Số tiền mỗi tháng (đồng)"><span>đ</span></div>
+            <label class="lb">Ghi vào loại chi</label>
+            <div class="cats" id="rCats" role="group" aria-label="Loại chi"></div>
+            <label class="lb">Trả từ</label>
+            <div class="opts" id="rSrc" role="group" aria-label="Trả từ tài khoản"></div>
+            <div id="rBlkWrap" hidden>
+              <label class="lb" id="rBlkLb">Hạn mức thẻ cho khoản trả góp này</label>
+              <div class="seg" id="rBlk" role="group" aria-label="Hạn mức thẻ">
+                <button type="button" data-b="1" aria-pressed="true">Trừ hạn mức ngay</button>
+                <button type="button" data-b="0" aria-pressed="false">Số dư đã trừ sẵn</button>
+              </div>
+            </div>
+            <div class="half loanOnly">
+              <div><label class="lb" for="rTotal">Tổng số tháng phải trả</label><input class="field" id="rTotal" type="number" inputmode="numeric" min="1" max="600" placeholder="12"></div>
+              <div><label class="lb" for="rLeft">Số tháng còn lại</label><input class="field" id="rLeft" type="number" inputmode="numeric" min="0" max="600" placeholder="12"></div>
+            </div>
+            <div class="half">
+              <div><label class="lb" for="rDay">Ngày ghi mỗi tháng</label><input class="field" id="rDay" type="number" inputmode="numeric" min="1" max="31"></div>
+              <div><label class="lb" for="rStart">Bắt đầu ghi từ tháng</label><input class="field" id="rStart" type="month"></div>
+            </div>
+            <p class="preview" id="rPreview"></p>
+            <div class="actions">
+              <button type="submit" class="btn pri" id="rSave">Lưu khoản định kỳ</button>
+              <button type="button" class="btn sec" id="rCancel" hidden>Huỷ</button>
+              <button type="button" class="btn sec" id="rPause" hidden>Tạm dừng</button>
+              <button type="button" class="btn del" id="rDel" hidden>Xoá</button>
+            </div>
+          </form>
+        </div>
+        <div class="c-side">
+          <div class="exec o1">
+            <div class="hl">Chi cố định mỗi tháng</div>
+            <div class="big" id="rSum">0<small>đ</small></div>
+            <div class="tiles">
+              <div class="tile">Vay / trả góp<b id="rLoanSum">0</b></div>
+              <div class="tile">Hằng tháng<b id="rFixSum">0</b></div>
+              <div class="tile">Dư nợ còn lại<b id="rDebt">0</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Vay / trả góp <small id="cLoan"></small></h2>
+            <ul class="list" id="lLoan"></ul>
+          </div>
+          <div class="card">
+            <h2>Chi phí hằng tháng <small id="cFix"></small></h2>
+            <ul class="list" id="lFix"></ul>
+          </div>
+        </div>
+      </div></section>
+    </div></main>
+  </div>
+</div>
 
 <nav class="tabs" role="tablist">
-  <button class="tab" role="tab" id="t-nhap" data-v="nhap" aria-selected="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nhập chi</button>
-  <button class="tab" role="tab" id="t-thu-nhap" data-v="thu-nhap" aria-selected="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v4h16v-4"/></svg>Thu nhập</button>
-  <button class="tab" role="tab" id="t-thong-ke" data-v="thong-ke" aria-selected="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Thống kê</button>
-  <button class="tab" role="tab" id="t-dinh-ky" data-v="dinh-ky" aria-selected="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Định kỳ</button>
+  <button class="tab" role="tab" data-v="nhap" aria-selected="true" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nhập chi</button>
+  <button class="tab" role="tab" data-v="thu-nhap" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v4h16v-4"/></svg>Thu nhập</button>
+  <button class="tab" role="tab" data-v="thong-ke" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Thống kê</button>
+  <button class="tab" role="tab" data-v="dinh-ky" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Định kỳ</button>
 </nav>
 
-<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Hoàn tác</button></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" type="button" hidden>Hoàn tác</button></div>
 
 <script>
 {
+/* ================= constants & helpers ================= */
+// Màu loại chi theo bảng màu biểu đồ của guideline (dải xanh thương hiệu + slate)
 const CATS=[
-  {k:'an',n:'Ăn uống',c:'#f08c00'},
-  {k:'sh',n:'Sinh hoạt',c:'#1c7ed6'},
-  {k:'gd',n:'Gia đình',c:'#2f9e44'},
-  {k:'hh',n:'Hiếu hỉ',c:'#c2255c'},
-  {k:'gt',n:'Giải trí',c:'#7048e8'},
-  {k:'tg',n:'Vay/Trả góp',c:'#0b9aa8'}];
-const XCATS=[
-  {k:'ckv',n:'Chuyển khoản VPB',c:'#5c6bc0',x:'ACB → VPB'},
-  {k:'ckc',n:'Chuyển khoản Visa',c:'#8d6e63',x:'VPB → Visa'}];
-const CM=Object.fromEntries([...CATS,...XCATS].map(c=>[c.k,c]));
-const isX=c=>c==='ckv'||c==='ckc';               // chuyển tiền: không tính vào tổng chi
-const SRCN={acb:'ACB',vpb:'VPB',visa:'Visa',vl:'Visa trả góp'};
+  {k:'an',n:'Ăn uống',c:'#0B2447'},
+  {k:'sh',n:'Sinh hoạt',c:'#034EA1'},
+  {k:'gd',n:'Gia đình',c:'#2563EB'},
+  {k:'hh',n:'Hiếu hỉ',c:'#60A5FA'},
+  {k:'gt',n:'Giải trí',c:'#CBD5E1'},
+  {k:'tg',n:'Vay/Trả góp',c:'#BFDBFE'}];
+const XCOL='#94A3B8';                                   // chuyển khoản (không phải chi tiêu)
+const CM=Object.fromEntries(CATS.map(c=>[c.k,c]));
+const KINDS={pay:'Thanh toán',save:'Tiết kiệm',card:'Thẻ tín dụng'};
 const INK={luong:'Lương',khac:'Khác'};
+const DEFAULT_ACCTS=()=>[
+  {id:'acb',name:'ACB',kind:'pay',note:'Lương + thu ngoài',from:''},
+  {id:'vpb',name:'VPB',kind:'save',note:'Tiết kiệm',from:'acb'},
+  {id:'visa',name:'Visa',kind:'card',note:'Thẻ VPB Mastercard',from:'vpb'}];
+const PAGES={nhap:['Nhập chi','Ghi khoản chi hoặc chuyển tiền giữa các tài khoản'],'thu-nhap':['Thu nhập & tài khoản','Số dư các nguồn tiền và các khoản thu'],'thong-ke':['Thống kê','Chi tiêu theo tháng và sức khỏe tài chính'],'dinh-ky':['Định kỳ','Vay, trả góp và chi phí hằng tháng tự ghi vào sổ']};
 const WD=['CN','T2','T3','T4','T5','T6','T7'];
 const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('vi-VN');
 const money=v=>nf.format(Math.round(v))+' đ';
 const short=v=>{if(v<=0)return '';if(v>=1e9)return (v/1e9).toFixed(1).replace(/\.0$/,'').replace('.',',')+' tỷ';if(v>=1e6)return (v/1e6).toFixed(1).replace(/\.0$/,'').replace('.',',')+'tr';if(v>=1e3)return Math.round(v/1e3)+'k';return String(Math.round(v));};
@@ -451,68 +594,153 @@ const ymAdd=(ym,k)=>{let [y,m]=ym.split('-').map(Number);m+=k;while(m>12){m-=12;
 const ymLong=ym=>{const [y,m]=ym.split('-');return 'Tháng '+Number(m)+'/'+y;};
 const dayLabel=iso=>{const [y,m,d]=iso.split('-').map(Number);const dt=new Date(y,m-1,d);return WD[dt.getDay()]+', '+d+'/'+m+(y!==new Date().getFullYear()?'/'+y:'');};
 const daysIn=ym=>{const [y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate();};
-const RE_D=/^\d{4}-\d{2}-\d{2}$/;
+const RE_D=/^\d{4}-\d{2}-\d{2}$/,RE_YM=/^\d{4}-\d{2}$/,ID_RE=/^[A-Za-z0-9_-]{1,32}$/;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-
-/* ---------- state ---------- */
-let months={};          // 'YYYY-MM' -> [{id,d,a,c,n,t}]
-let sel=curYM();        // selected month on dashboard
-let catF=null;
-let incs=[];            // khoản thu {id,d,a,k,n,t} → cộng vào ACB
-let acct={acb:{},vpb:{},visa:{}}; // số dư đặt tay {base,at} (+limit cho Visa)
-let curSrc='acb';
-let recs=[];            // recurring items (loans + fixed monthly costs)          // category filter
-let editId=null;        // editing item id
-let curCat='an';
-let firstScroll=true;
-
-const clean=arr=>Array.isArray(arr)?arr.filter(i=>i&&typeof i.id==='string'&&typeof i.a==='number'&&isFinite(i.a)&&i.a>0&&CM[i.c]&&RE_D.test(i.d)).map(i=>({id:i.id,d:i.d,a:i.a,c:i.c,n:typeof i.n==='string'?i.n.slice(0,200):'',t:typeof i.t==='number'?i.t:0,r:typeof i.r==='string'?i.r:undefined,s:SRCN[i.s]?i.s:undefined})):[];
-const allItems=()=>Object.values(months).flat();
 const num=v=>typeof v==='number'&&isFinite(v)?v:null;
-const cleanIncs=arr=>Array.isArray(arr)?arr.filter(i=>i&&typeof i.id==='string'&&typeof i.a==='number'&&isFinite(i.a)&&i.a>0&&INK[i.k]&&RE_D.test(i.d)).map(i=>({id:i.id,d:i.d,a:i.a,k:i.k,n:typeof i.n==='string'?i.n.slice(0,200):'',t:typeof i.t==='number'?i.t:0})):[];
-const cleanAcct=o=>{const r={acb:{},vpb:{},visa:{}};if(o&&typeof o==='object')for(const k of ['acb','vpb','visa']){const a=o[k]||{};if(num(a.base)!==null&&num(a.at))Object.assign(r[k],{base:a.base,at:a.at});if(k==='visa'&&num(a.limit))r.visa.limit=a.limit;}return r;};
+const sv=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const int=(v,lo,hi)=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):lo;};
+const numIn=el=>{const d=el.value.replace(/\D/g,'');return d?Number(d):null;};
+document.querySelectorAll('input.money').forEach(el=>el.addEventListener('input',()=>{const d=el.value.replace(/\D/g,'').slice(0,13);el.value=d?nf.format(Number(d)):'';}));
+
+/* ================= state ================= */
+let months={};          // 'YYYY-MM' -> [item]; chi: {c,s,ib?} · chuyển khoản: {c:'xf',f,to}
+let incs=[];            // khoản thu {id,d,a,k,n,t,to}
+let accts=DEFAULT_ACCTS();   // tài khoản {id,name,kind,note,from,base?,at?,limit?}
+let recs=[];            // khoản định kỳ
+let sel=curYM(),catF=null,editId=null,curCat='an',curSrc='acb',curFrom='',firstScroll=true;
+
+const acc=id=>accts.find(a=>a.id===id);
+const accName=id=>{const a=acc(id);return a?a.name:'(TK đã xoá)';};
+const isCard=id=>{const a=acc(id);return !!a&&a.kind==='card';};
+const nonCard=()=>accts.filter(a=>a.kind!=='card');
+const firstPay=()=>((accts.find(a=>a.kind==='pay')||nonCard()[0]||accts[0])||{}).id||'';
+const isX=it=>it.c==='xf';
+const catOf=it=>isX(it)?{n:'Chuyển khoản '+accName(it.to),c:XCOL}:(CM[it.c]||{n:'Khác',c:XCOL});
+const isCardLoan=r=>r.kind==='loan'&&isCard(r.src);
+const allItems=()=>Object.values(months).flat();
 const findItem=id=>{for(const ym in months){const it=months[ym].find(i=>i.id===id);if(it)return it}return null;};
 
-/* ---------- status / toast ---------- */
+/* ================= clean / migrate ================= */
+function cleanItem(i){
+  if(!i||typeof i.id!=='string'||typeof i.a!=='number'||!isFinite(i.a)||i.a<=0||!RE_D.test(i.d))return null;
+  const o={id:i.id,d:i.d,a:i.a,n:sv(i.n,200),t:typeof i.t==='number'?i.t:0};
+  if(typeof i.r==='string')o.r=i.r;
+  if(i.c==='ckv'){o.c='xf';o.f='acb';o.to='vpb';return o}     // bản cũ: Chuyển khoản VPB (ACB → VPB)
+  if(i.c==='ckc'){o.c='xf';o.f='vpb';o.to='visa';return o}    // bản cũ: Chuyển khoản Visa (VPB → Visa)
+  if(i.c==='xf'){if(!ID_RE.test(i.f||'')||!ID_RE.test(i.to||'')||i.f===i.to)return null;o.c='xf';o.f=i.f;o.to=i.to;return o}
+  if(!CM[i.c])return null;o.c=i.c;
+  if(i.s==='vl'){o.s='visa';o.ib=true}                         // bản cũ: kỳ trả góp Visa
+  else if(typeof i.s==='string'&&ID_RE.test(i.s)){o.s=i.s;if(i.ib)o.ib=true}
+  return o;
+}
+const clean=arr=>Array.isArray(arr)?arr.map(cleanItem).filter(Boolean):[];
+const cleanIncs=arr=>Array.isArray(arr)?arr.filter(i=>i&&typeof i.id==='string'&&typeof i.a==='number'&&isFinite(i.a)&&i.a>0&&INK[i.k]&&RE_D.test(i.d)).map(i=>({id:i.id,d:i.d,a:i.a,k:i.k,n:sv(i.n,200),t:typeof i.t==='number'?i.t:0,to:typeof i.to==='string'&&ID_RE.test(i.to)?i.to:'acb'})):[];
+function cleanAccts(o){
+  let list=[];
+  if(o&&Array.isArray(o.accts)){
+    const seen=new Set();
+    for(const a of o.accts){
+      if(!a||!ID_RE.test(a.id||'')||!KINDS[a.kind]||seen.has(a.id))continue;seen.add(a.id);
+      const x={id:a.id,name:sv(a.name,24)||a.id,kind:a.kind,note:sv(a.note,40),from:typeof a.from==='string'&&ID_RE.test(a.from)?a.from:''};
+      if(num(a.base)!==null&&num(a.at)){x.base=a.base;x.at=a.at}
+      if(a.kind==='card'&&num(a.limit))x.limit=a.limit;
+      list.push(x);
+    }
+  }
+  if(!list.length){                                            // bản cũ: acct = {acb,vpb,visa}
+    list=DEFAULT_ACCTS();const L=o&&o.acct;
+    if(L&&typeof L==='object')for(const a of list){const x=L[a.id]||{};if(num(x.base)!==null&&num(x.at)){a.base=x.base;a.at=x.at}if(a.kind==='card'&&num(x.limit))a.limit=x.limit;}
+  }
+  return list;
+}
+const cleanRecs=arr=>Array.isArray(arr)?arr.filter(r=>r&&typeof r.id==='string'&&(r.kind==='loan'||r.kind==='fixed')&&typeof r.a==='number'&&r.a>0&&CM[r.c]&&RE_YM.test(r.start)).map(r=>({
+  id:r.id,kind:r.kind,name:sv(r.name,80),a:r.a,c:r.c,day:int(r.day,1,31),start:r.start,
+  total:r.kind==='loan'?int(r.total,1,600):0,left:r.kind==='loan'?int(r.left,0,600):0,
+  last:RE_YM.test(r.last||'')?r.last:null,paused:!!r.paused,
+  src:typeof r.src==='string'&&ID_RE.test(r.src)?r.src:'acb',blk:num(r.blk)||0,bt:num(r.bt)||0})):[];
+
+/* ================= status / toast ================= */
 function setStatus(kind,text){const s=$('#status');s.className='status '+kind;s.lastElementChild.textContent=text;}
 function banner(text){const b=$('#banner');b.textContent=text||'';b.hidden=!text;}
 let toastT=null,toastFn=null;
-function toast(msg,undo){$('#toastMsg').textContent=msg;const b=$('#toastBtn');b.hidden=!undo;toastFn=undo||null;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),undo?6000:2600);}
+function toast(msg,undo){$('#toastMsg').textContent=msg;const b=$('#toastBtn');b.hidden=!undo;toastFn=undo||null;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),undo?6000:2800);}
 $('#toastBtn').addEventListener('click',()=>{const f=toastFn;toastFn=null;$('#toast').classList.remove('on');if(f)f();});
 
-/* ---------- persistence: on this device only (localStorage) ---------- */
+/* ================= persistence (chỉ trên máy này) ================= */
 const KEY='sochitieu.v1',KEY_BK='sochitieu.lastBackup';
 let canStore=true;
 function load(){
   try{
     const raw=localStorage.getItem(KEY),o=raw?JSON.parse(raw):{},m={};
-    for(const ym in (o.months||{})){if(!/^\d{4}-\d{2}$/.test(ym))continue;const it=clean(o.months[ym]);if(it.length)m[ym]=it;}
-    months=m;recs=cleanRecs(o.recs);incs=cleanIncs(o.incs);acct=cleanAcct(o.acct);setStatus('ok','Lưu trên máy');
+    for(const ym in (o.months||{})){if(!RE_YM.test(ym))continue;const it=clean(o.months[ym]);if(it.length)m[ym]=it;}
+    months=m;accts=cleanAccts(o);recs=cleanRecs(o.recs);incs=cleanIncs(o.incs);
+    setStatus('ok','Lưu trên máy');
   }catch(e){
     canStore=false;setStatus('err','Không lưu được');
     banner('Trình duyệt không cho lưu dữ liệu (có thể đang ở chế độ Riêng tư). Dữ liệu nhập lúc này sẽ mất khi đóng app.');
   }
 }
 function persist(){
-  if(!canStore){toast('Máy này đang chặn lưu dữ liệu — khoản này chưa được lưu');return}
-  try{localStorage.setItem(KEY,JSON.stringify({v:1,saved:Date.now(),months,recs,incs,acct}));setStatus('ok','Lưu trên máy');}
+  if(!canStore){toast('Máy này đang chặn lưu dữ liệu — thay đổi chưa được lưu');return}
+  try{localStorage.setItem(KEY,JSON.stringify({v:2,saved:Date.now(),months,recs,incs,accts}));setStatus('ok','Lưu trên máy');}
   catch(e){setStatus('err','Lỗi lưu');toast('Lưu thất bại: bộ nhớ đầy hoặc bị chặn');}
 }
-window.addEventListener('storage',e=>{if(e.key===KEY){load();renderAll();}});
+window.addEventListener('storage',e=>{if(e.key===KEY){load();accountsChanged();}});
 const lastBk=()=>{try{return Number(localStorage.getItem(KEY_BK))||0}catch(e){return 0}};
 
-/* ---------- form ---------- */
-const catBtn=c=>`<button type="button" class="cat" data-c="${c.k}" style="--c:${c.c}" aria-pressed="${c.k===curCat}"><span class="dot"></span>${c.n}</button>`;
-$('#cats').innerHTML=CATS.map(catBtn).join('')+'<div class="catsep">Chuyển tiền giữa tài khoản</div>'+XCATS.map(catBtn).join('');
-function setCat(k){
-  curCat=k;document.querySelectorAll('#cats .cat').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));
-  const x=isX(k);$('#srcWrap').hidden=x;
-  $('#xHint').textContent=!x?'':k==='ckv'?'Trừ ACB, cộng vào VPB (tiết kiệm). Không tính vào tổng chi.':'Trừ VPB, cộng lại vào “Còn lại” của thẻ Visa. Nhập đúng số tiền thanh toán trên sao kê. Không tính vào tổng chi.';
-  $('#save').textContent=editId?'Cập nhật':x?'Lưu chuyển khoản':'Lưu khoản chi';
+/* ================= balances ================= */
+// Số dư = số đặt tay lúc `at` + mọi giao dịch tạo SAU thời điểm đó (theo t).
+function balances(){
+  const b={},at={};
+  for(const a of accts){at[a.id]=a.at||0;b[a.id]=a.at?a.base:null;}
+  const add=(k,v,t)=>{if(k in b&&b[k]!==null&&t>at[k])b[k]+=v;};
+  for(const it of allItems()){
+    if(isX(it)){add(it.f,-it.a,it.t);add(it.to,it.a,it.t);}
+    else if(it.s&&!it.ib)add(it.s,-it.a,it.t);                // kỳ trả góp qua thẻ (ib) không trừ thêm
+  }
+  for(const i of incs)add(i.to,i.a,i.t);
+  for(const r of recs)if(isCardLoan(r)&&r.blk&&r.bt)add(r.src,-r.blk,r.bt);   // hạn mức bị giữ cho trả góp
+  return b;
 }
-function setSrc(s){curSrc=s;document.querySelectorAll('#src button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));}
-$('#src').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSrc(b.dataset.s);});
+const openInst=id=>recs.filter(r=>r.kind==='loan'&&r.src===id&&r.left>0).reduce((s,r)=>s+r.a*r.left,0);
+
+/* ================= expense form ================= */
+const optBtn=(id,label,on)=>`<button type="button" class="opt" data-s="${esc(id)}" aria-pressed="${on}">${esc(label)}</button>`;
+const catBtn=c=>`<button type="button" class="cat" data-c="${c.k}" style="--c:${c.c}" aria-pressed="${c.k===curCat}"><span class="dot"></span>${c.n}</button>`;
+const xTo=()=>curCat.startsWith('xf:')?curCat.slice(3):null;
+function renderCatsForm(){
+  if(xTo()&&!acc(xTo()))curCat='an';
+  $('#cats').innerHTML=CATS.map(catBtn).join('')+'<div class="catsep">Chuyển tiền giữa tài khoản</div>'+
+    accts.map(a=>`<button type="button" class="cat x" data-c="xf:${esc(a.id)}" style="--c:${XCOL}" aria-pressed="${curCat==='xf:'+a.id}"><span class="dot"></span>Chuyển khoản ${esc(a.name)}</button>`).join('');
+  renderSrc();
+}
+function defaultFrom(to){
+  const cand=accts.filter(a=>a.id!==to&&a.kind!=='card'),pref=(acc(to)||{}).from;
+  return (cand.find(a=>a.id===pref)||cand.find(a=>a.kind==='pay')||cand[0]||{}).id||'';
+}
+function setCat(k,keepFrom){
+  curCat=k;document.querySelectorAll('#cats .cat').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));
+  const to=xTo();if(to&&!keepFrom)curFrom=defaultFrom(to);
+  renderSrc();
+}
+function renderSrc(){
+  const to=xTo();
+  if(to){
+    const cand=accts.filter(a=>a.id!==to&&a.kind!=='card');
+    if(!cand.some(a=>a.id===curFrom))curFrom=defaultFrom(to);
+    $('#srcLb').textContent='Chuyển từ';
+    $('#src').innerHTML=cand.length?cand.map(a=>optBtn(a.id,a.name,a.id===curFrom)).join(''):'<span class="note" style="padding:8px">Cần thêm một tài khoản thanh toán hoặc tiết kiệm khác.</span>';
+    $('#xHint').textContent=curFrom?'Trừ '+accName(curFrom)+', cộng vào '+accName(to)+(isCard(to)?' (cộng lại vào “Còn lại” của thẻ — nhập đúng số tiền thanh toán trên sao kê)':'')+'. Không tính vào tổng chi.':'';
+  }else{
+    if(!acc(curSrc))curSrc=firstPay();
+    $('#srcLb').textContent='Nguồn chi';
+    $('#src').innerHTML=accts.map(a=>optBtn(a.id,a.name,a.id===curSrc)).join('');
+    $('#xHint').textContent='';
+  }
+  $('#save').textContent=editId?'Cập nhật':to?'Lưu chuyển khoản':'Lưu khoản chi';
+}
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(b)setCat(b.dataset.c);});
+$('#src').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;if(xTo())curFrom=b.dataset.s;else curSrc=b.dataset.s;renderSrc();});
 const amt=$('#amt');
 const amtVal=()=>Number(amt.value.replace(/\D/g,''))||0;
 const setAmt=v=>{amt.value=v>0?nf.format(v):'';};
@@ -522,35 +750,40 @@ $('#date').value=todayISO();
 
 function resetForm(keepDate){
   editId=null;setAmt(0);$('#note').value='';if(!keepDate)$('#date').value=todayISO();
-  $('#formTitle').textContent='Khoản chi mới';$('#save').textContent='Lưu khoản chi';$('#cancel').hidden=true;$('#delete').hidden=true;
-  setCat(curCat);
+  $('#formTitle').textContent='Khoản chi mới';$('#cancel').hidden=true;$('#delete').hidden=true;
+  setCat(curCat,true);
 }
 function startEdit(id){
   const it=findItem(id);if(!it)return;
-  editId=id;setAmt(it.a);setCat(it.c);setSrc(it.s&&it.s!=='vl'?it.s:it.s==='vl'?'visa':'acb');$('#date').value=it.d;$('#note').value=it.n;
-  $('#formTitle').textContent='Sửa khoản chi';$('#save').textContent='Cập nhật';$('#cancel').hidden=false;$('#delete').hidden=false;
+  editId=id;setAmt(it.a);
+  if(isX(it)){curFrom=it.f;setCat('xf:'+it.to,true);}
+  else{curSrc=it.s&&acc(it.s)?it.s:firstPay();setCat(it.c);}
+  $('#date').value=it.d;$('#note').value=it.n;
+  $('#formTitle').textContent='Sửa khoản '+(isX(it)?'chuyển tiền':'chi');$('#cancel').hidden=false;$('#delete').hidden=false;renderSrc();
   go('nhap');window.scrollTo({top:0,behavior:'smooth'});
 }
 function removeItem(id){
-  for(const ym in months){const i=months[ym].findIndex(x=>x.id===id);if(i>=0){const [it]=months[ym].splice(i,1);if(!months[ym].length)delete months[ym];persist(ym);return it}}
+  for(const ym in months){const i=months[ym].findIndex(x=>x.id===id);if(i>=0){const [it]=months[ym].splice(i,1);if(!months[ym].length)delete months[ym];persist();return it}}
   return null;
 }
-function insertItem(it){const ym=it.d.slice(0,7);months[ym]=[...(months[ym]||[]),it];persist(ym);}
-
+function insertItem(it){const ym=it.d.slice(0,7);months[ym]=[...(months[ym]||[]),it];persist();}
 $('#form').addEventListener('submit',e=>{
   e.preventDefault();
-  const a=amtVal(),d=$('#date').value,n=$('#note').value.trim().slice(0,200);
+  const a=amtVal(),d=$('#date').value,n=$('#note').value.trim().slice(0,200),to=xTo();
   if(!a){toast('Nhập số tiền trước nhé');amt.focus();return}
   if(!RE_D.test(d)){toast('Chọn ngày hợp lệ');return}
+  if(to&&(!curFrom||curFrom===to)){toast('Chọn tài khoản chuyển từ');return}
+  if(!to&&!acc(curSrc)){toast('Chọn nguồn chi');return}
+  const body=to?{c:'xf',f:curFrom,to}:{c:curCat,s:curSrc};
   if(editId){
     const old=findItem(editId);if(!old){resetForm();return}
-    const it={...old,a,c:curCat,d,n,s:isX(curCat)?'acb':(old.s==='vl'&&curSrc==='visa'?'vl':curSrc)};
-    if(old.d.slice(0,7)===d.slice(0,7)){const ym=d.slice(0,7);months[ym]=months[ym].map(x=>x.id===it.id?it:x);persist(ym);}
-    else{removeItem(old.id);insertItem(it);}
+    const it={id:old.id,d,a,n,t:old.t,...(old.r?{r:old.r}:{}),...body};
+    if(!to&&old.ib&&old.s===curSrc)it.ib=true;
+    removeItem(old.id);insertItem(it);
     toast('Đã cập nhật · '+money(a));resetForm(true);
   }else{
-    insertItem({id:uid(),d,a,c:curCat,n,t:Date.now(),s:isX(curCat)?'acb':curSrc});
-    toast('Đã lưu '+money(a)+' · '+(isX(curCat)?CM[curCat].x:CM[curCat].n+' · '+SRCN[curSrc]));resetForm(true);
+    insertItem({id:uid(),d,a,n,t:Date.now(),...body});
+    toast(to?'Đã chuyển '+money(a)+': '+accName(curFrom)+' → '+accName(to):'Đã lưu '+money(a)+' · '+CM[curCat].n+' · '+accName(curSrc));resetForm(true);
   }
   renderAll();amt.focus();
 });
@@ -560,19 +793,24 @@ $('#delete').addEventListener('click',()=>{
   if(it)toast('Đã xoá '+money(it.a),()=>{insertItem(it);renderAll();});
 });
 
-/* ---------- rendering ---------- */
-const itemRow=(it,withDate)=>{const c=CM[it.c];return `<li><button class="item" data-id="${esc(it.id)}"><span class="dot" style="--c:${c.c}"></span><span class="m"><b>${esc(it.n||c.n)}</b><small>${[it.n?c.n:'',isX(it.c)?c.x:(it.s?SRCN[it.s]:''),withDate?dayLabel(it.d):'',it.r?'tự động':''].filter(Boolean).join(' · ')||'Không ghi chú'}</small></span><span class="a">${money(it.a)}</span></button></li>`;};
-
+/* ================= rendering: lists & stats ================= */
+const itemRow=(it,withDate)=>{
+  const c=catOf(it),src=isX(it)?accName(it.f)+' → '+accName(it.to):(it.s?accName(it.s)+(it.ib?' (trả góp)':''):'');
+  return `<li><button class="item" data-id="${esc(it.id)}" type="button"><span class="dot" style="--c:${c.c}"></span><span class="m"><b>${esc(it.n||c.n)}</b><small>${esc([it.n?c.n:'',src,withDate?dayLabel(it.d):'',it.r?'tự động':''].filter(Boolean).join(' · ')||'Không ghi chú')}</small></span><span class="a${isX(it)?' xf':''}">${isX(it)?'⇄ ':''}${money(it.a)}</span></button></li>`;
+};
 function renderRecent(){
-  const all=allItems().sort((x,y)=>y.t-x.t||y.d.localeCompare(x.d)).slice(0,8);
-  $('#recent').innerHTML=all.length?all.map(i=>itemRow(i,true)).join(''):'<li class="empty">Chưa có khoản chi nào. Nhập khoản đầu tiên ở trên.</li>';
+  const all=allItems().sort((x,y)=>y.t-x.t||y.d.localeCompare(x.d)).slice(0,10);
+  $('#recent').innerHTML=all.length?all.map(i=>itemRow(i,true)).join(''):'<li class="empty">Chưa có khoản chi nào. Nhập khoản đầu tiên ở bên cạnh.</li>';
   const td=todayISO(),sum=spend(td.slice(0,7)).filter(i=>i.d===td).reduce((s,i)=>s+i.a,0);
   $('#todaySum').textContent=sum?'Hôm nay: '+money(sum):'';
+  const cm=curYM(),mt=total(cm),mi=incOf(cm).reduce((s,i)=>s+i.a,0),net=mi-mt;
+  $('#sumMonth').innerHTML=esc(nf.format(mt))+'<small>đ</small>';
+  $('#sumToday').textContent=short(sum)||'0';$('#sumCount').textContent=spend(cm).length;
+  $('#sumNet').textContent=mi?(net<0?'−':'+')+(short(Math.abs(net))||'0'):'—';
   const notes=[...new Set(allItems().sort((x,y)=>y.t-x.t).map(i=>i.n).filter(Boolean))].slice(0,40);
   $('#notes').innerHTML=notes.map(n=>`<option value="${esc(n)}"></option>`).join('');
 }
-
-const spend=ym=>(months[ym]||[]).filter(i=>!isX(i.c));
+const spend=ym=>(months[ym]||[]).filter(i=>!isX(i));
 const total=ym=>spend(ym).reduce((s,i)=>s+i.a,0);
 function monthRange(){
   const keys=Object.keys(months).sort(),cur=curYM();
@@ -581,7 +819,6 @@ function monthRange(){
   const out=[];for(let m=start;m<=end&&out.length<240;m=ymAdd(m,1))out.push(m);
   return out;
 }
-
 function renderStats(){
   const range=monthRange();
   if(!range.includes(sel))sel=curYM();
@@ -589,34 +826,27 @@ function renderStats(){
   $('#mTitle').textContent=ymLong(sel);
   $('#mTotal').innerHTML=esc(nf.format(t))+'<small>đ</small>';
   const kd=$('#kDiff');
-  if(prev>0){const p=Math.round((t-prev)/prev*100);kd.textContent=(p>0?'+':'')+p+'%';kd.className=p>0?'up':p<0?'down':'';}
-  else{kd.textContent='—';kd.className='';}
+  if(prev>0){const p=Math.round((t-prev)/prev*100);kd.innerHTML=`<span class="pill ${p>0?'up':'down'}">${p>0?'▲ +':p<0?'▼ ':'= '}${p}%</span>`;}
+  else kd.textContent='—';
   $('#kCount').textContent=items.length;
   const days=sel===curYM()?new Date().getDate():daysIn(sel);
   $('#kAvg').textContent=t?short(t/days):'0';
   $('#prevM').disabled=sel<=range[0];$('#nextM').disabled=sel>=range[range.length-1];
-
-  // monthly columns (stacked by category)
   const max=Math.max(1,...range.map(total));
   $('#bars').innerHTML=range.map(ym=>{
     const tt=total(ym),[y,m]=ym.split('-');
-    const by=CATS.map(c=>[c,(months[ym]||[]).filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)]).filter(x=>x[1]>0);
-    const segs=by.map(([c,v])=>`<div style="height:${(v/tt*100).toFixed(2)}%;background:${c.c}"></div>`).join('');
-    return `<button class="col" data-ym="${ym}" aria-pressed="${ym===sel}" aria-label="${ymLong(ym)}: ${money(tt)}"><span class="cv">${short(tt)}</span><span class="tr"><span class="st" style="height:${tt?Math.max(1.5,tt/max*100).toFixed(2):0}%">${segs}</span></span><span class="cl"><b>T${Number(m)}</b><br>${y}</span></button>`;
+    const segs=CATS.map(c=>[c,spend(ym).filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)]).filter(x=>x[1]>0).map(([c,v])=>`<div style="height:${(v/tt*100).toFixed(2)}%;background:${c.c}"></div>`).join('');
+    return `<button class="col" data-ym="${ym}" aria-pressed="${ym===sel}" aria-label="${ymLong(ym)}: ${money(tt)}" type="button"><span class="cv">${short(tt)}</span><span class="tr"><span class="st" style="height:${tt?Math.max(1.5,tt/max*100).toFixed(2):0}%">${segs}</span></span><span class="cl"><b>T${Number(m)}</b><br>${y}</span></button>`;
   }).join('');
   if(firstScroll){const b=$('#bars');b.scrollLeft=b.scrollWidth;firstScroll=false;}
   $('#legend').innerHTML=CATS.map(c=>`<span><i class="dot" style="--c:${c.c}"></i>${c.n}</span>`).join('');
-
-  // category split
   const sums=CATS.map(c=>({c,v:items.filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)})).sort((a,b)=>b.v-a.v);
   if(catF&&!sums.find(s=>s.c.k===catF&&s.v>0))catF=null;
   let off=0;
-  $('#donut').innerHTML=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--soft)" stroke-width="6"/>`+(t?sums.filter(s=>s.v>0).map(s=>{const p=s.v/t*100,o=off;off+=p;return `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${s.c.c}" stroke-width="6" stroke-dasharray="${p.toFixed(3)} ${(100-p).toFixed(3)}" stroke-dashoffset="${(-o).toFixed(3)}" opacity="${!catF||catF===s.c.k?1:.25}"/>`}).join(''):'');
+  $('#donut').innerHTML=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#F1F5F9" stroke-width="6"/>`+(t?sums.filter(s=>s.v>0).map(s=>{const p=s.v/t*100,o=off;off+=p;return `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${s.c.c}" stroke-width="6" stroke-dasharray="${p.toFixed(3)} ${(100-p).toFixed(3)}" stroke-dashoffset="${(-o).toFixed(3)}" opacity="${!catF||catF===s.c.k?1:.25}"/>`}).join(''):'');
   const fs=catF&&sums.find(s=>s.c.k===catF);
   $('#dCtr').innerHTML=fs?`<b>${Math.round(fs.v/t*100)}%</b><small>${fs.c.n}</small>`:`<b>${t?short(t):'0'}</b><small>${t?'tổng tháng':'chưa có dữ liệu'}</small>`;
-  $('#crows').innerHTML=sums.map(s=>{const p=t?s.v/t*100:0;return `<button class="crow${s.v?'':' zero'}" data-c="${s.c.k}" style="--c:${s.c.c}" aria-pressed="${catF===s.c.k}" ${s.v?'':'disabled'}><span class="dot"></span><span class="n">${s.c.n}</span><span class="v">${money(s.v)}<small>${p?(p<1?'<1':Math.round(p))+'%':'0%'}</small></span><span class="bar"><i style="width:${p.toFixed(2)}%"></i></span></button>`}).join('');
-
-  // detail list
+  $('#crows').innerHTML=sums.map(s=>{const p=t?s.v/t*100:0;return `<button class="crow${s.v?'':' zero'}" data-c="${s.c.k}" style="--c:${s.c.c}" aria-pressed="${catF===s.c.k}" ${s.v?'':'disabled'} type="button"><span class="dot"></span><span class="n">${s.c.n}</span><span class="v">${money(s.v)}<small>${p?(p<1?'<1':Math.round(p))+'%':'0%'}</small></span><span class="bar"><i style="width:${p.toFixed(2)}%"></i></span></button>`}).join('');
   const list=items.filter(i=>!catF||i.c===catF).sort((x,y)=>y.d.localeCompare(x.d)||y.t-x.t);
   const lt=list.reduce((s,i)=>s+i.a,0);
   $('#dTitle').textContent=(catF?CM[catF].n:'Tất cả khoản chi')+' · '+ymLong(sel);
@@ -627,44 +857,201 @@ function renderStats(){
     const groups={};list.forEach(i=>(groups[i.d]=groups[i.d]||[]).push(i));
     $('#dList').innerHTML=Object.keys(groups).map(d=>`<div class="dayh"><span>${dayLabel(d)}</span><span>${money(groups[d].reduce((s,i)=>s+i.a,0))}</span></div><ul class="list">${groups[d].map(i=>itemRow(i,false)).join('')}</ul>`).join('');
   }
-
   renderHealth();
-  // all-time
-  const all=allItems().filter(i=>!isX(i.c)),keys=Object.keys(months).sort();
+  const all=allItems().filter(i=>!isX(i)),keys=Object.keys(months).sort();
   $('#allTime').innerHTML=all.length?`Từ ${ymLong(keys[0]).toLowerCase()} đến nay: <b>${money(all.reduce((s,i)=>s+i.a,0))}</b> · ${all.length} khoản · ${keys.length} tháng có dữ liệu`:'Dữ liệu lưu ngay trên máy này, giữ từ ngày bắt đầu dùng, không cần mạng.';
 }
-function renderAll(){renderRecent();renderStats();renderBk();renderRecs();renderIncome();renderAccts();}
 
-/* ---------- events ---------- */
-document.addEventListener('click',e=>{
-  const it=e.target.closest('.item[data-id]');if(it){startEdit(it.dataset.id);return}
-  const c=e.target.closest('.col');if(c){sel=c.dataset.ym;catF=null;renderStats();return}
-  const r=e.target.closest('.crow');if(r){catF=catF===r.dataset.c?null:r.dataset.c;renderStats();if(catF)$('#detail').scrollIntoView({behavior:'smooth',block:'start'});return}
-  if(e.target.closest('#clrF')){catF=null;renderStats();return}
-  if(e.target.closest('#goAdd')){resetForm();const [y,m]=sel.split('-');if(sel!==curYM())$('#date').value=sel+'-01';go('nhap');amt.focus();}
+/* ================= financial health (tháng đang chọn) ================= */
+function renderHealth(){
+  const I=incOf(sel).reduce((s,i)=>s+i.a,0),S=total(sel),b=balances();
+  const toSave=(months[sel]||[]).filter(i=>isX(i)&&(acc(i.to)||{}).kind==='save').reduce((s,i)=>s+i.a,0);
+  const debtPay=spend(sel).filter(i=>i.c==='tg').reduce((s,i)=>s+i.a,0);
+  const net=I-S,pc=I?Math.min(100,S/I*100):(S?100:0);
+  $('#hMonth').textContent=ymLong(sel);
+  $('#hFlow').innerHTML=`<div class="fl"><span>Thu<b class="inc">${short(I)||0}</b></span><span>Chi<b>${short(S)||0}</b></span><span>Còn dư<b class="${net<0?'neg':'inc'}">${net<0?'−':''}${short(Math.abs(net))||0}</b></span></div><span class="prog fat"><i style="width:${pc.toFixed(1)}%;background:${net<0?'var(--err)':'var(--lblue)'}"></i></span><small>${I?'Đã chi '+Math.round(S/I*100)+'% thu nhập tháng'+(toSave?' · đã chuyển '+short(toSave)+' vào tiết kiệm':''):'Chưa nhập thu nhập của tháng này (tab Thu nhập)'}</small>`;
+  const LVL={g:'Tốt',w:'Cần chú ý',b:'Cần cải thiện'},rows=[];
+  const R=(lab,val,lvl,hint)=>rows.push(`<li class="h ${lvl}"><i></i><span class="hl">${lab}<small>${hint}</small></span><span class="hv"><b>${val}</b>${LVL[lvl]?`<em>${LVL[lvl]}</em>`:''}</span></li>`);
+  const names=arr=>esc(arr.map(a=>a.name).join(', '));
+  if(I){const r=(I-S)/I*100;R('Tỷ lệ để dành',Math.round(r)+'%',r>=20?'g':r>=10?'w':'b','(Thu − chi) / thu · nên từ 20% trở lên');}
+  else R('Tỷ lệ để dành','—','n','Cần nhập thu nhập của tháng');
+  if(I){const r=debtPay/I*100;R('Trả nợ / thu nhập',Math.round(r)+'%',r<=30?'g':r<=40?'w':'b','Trả góp, vay trong tháng · nên ≤ 30%');}
+  else R('Trả nợ / thu nhập','—','n','Cần nhập thu nhập của tháng');
+  const cards=accts.filter(a=>a.kind==='card'&&a.limit&&b[a.id]!==null);
+  if(cards.length){const L=cards.reduce((s,a)=>s+a.limit,0),used=cards.reduce((s,a)=>s+Math.max(0,a.limit-b[a.id]),0),u=used/L*100;R('Mức dùng thẻ tín dụng',Math.round(u)+'%',u<30?'g':u<50?'w':'b','Dư nợ / hạn mức ('+names(cards)+') · nên dưới 30%');}
+  else R('Mức dùng thẻ tín dụng','—','n','Nhập hạn mức và còn lại của thẻ ở tab Thu nhập');
+  const saves=accts.filter(a=>a.kind==='save'&&b[a.id]!==null);
+  const past=[1,2,3].map(k=>total(ymAdd(curYM(),-k))).filter(v=>v>0);
+  const avg=past.length?past.reduce((s,v)=>s+v,0)/past.length:total(curYM());
+  if(saves.length&&avg>0){const fund=saves.reduce((s,a)=>s+b[a.id],0),m=fund/avg;R('Quỹ dự phòng',m.toFixed(1).replace('.',',')+' tháng',m>=6?'g':m>=3?'w':'b','Tiết kiệm ('+names(saves)+') đủ cho bao nhiêu tháng chi · nên 3–6 tháng');}
+  else R('Quỹ dự phòng','—','n',saves.length?'Cần thêm dữ liệu chi tiêu':'Nhập số dư tài khoản tiết kiệm ở tab Thu nhập');
+  const assets=accts.filter(a=>a.kind!=='card'&&b[a.id]!==null);
+  if(assets.length){
+    const other=recs.filter(r=>r.kind==='loan'&&!isCard(r.src)).reduce((s,r)=>s+r.a*r.left,0);
+    const cardDebt=accts.filter(a=>a.kind==='card'&&a.limit&&b[a.id]!==null).reduce((s,a)=>s+Math.max(0,a.limit-b[a.id]),0);
+    const nw=assets.reduce((s,a)=>s+b[a.id],0)-cardDebt-other;
+    R('Tài sản ròng',(nw<0?'−':'')+(short(Math.abs(nw))||'0'),nw>=0?'g':'b','Số dư ('+names(assets)+') − dư nợ thẻ − nợ vay khác');
+  }else R('Tài sản ròng','—','n','Nhập số dư các tài khoản ở tab Thu nhập');
+  $('#hList').innerHTML=rows.join('');
+}
+
+/* ================= accounts ================= */
+function renderAccts(){
+  const b=balances();
+  const cashA=accts.filter(a=>a.kind!=='card'&&b[a.id]!==null),cardA=accts.filter(a=>a.kind==='card'&&a.limit&&b[a.id]!==null);
+  const cash=cashA.reduce((s,a)=>s+b[a.id],0),cd=cardA.reduce((s,a)=>s+Math.max(0,a.limit-b[a.id]),0);
+  const other=recs.filter(r=>r.kind==='loan'&&!isCard(r.src)).reduce((s,r)=>s+r.a*r.left,0),nw=cash-cd-other;
+  $('#nwBig').innerHTML=cashA.length?(nw<0?'−':'')+esc(nf.format(Math.abs(Math.round(nw))))+'<small>đ</small>':'—';
+  $('#nwCash').textContent=cashA.length?short(cash)||'0':'—';$('#nwCard').textContent=cardA.length?short(cd)||'0':'—';
+  $('#nwInc').textContent=short(incOf(curYM()).reduce((s,i)=>s+i.a,0))||'0';
+  const val=v=>v===null?'<span class="av none">Chạm để nhập số dư</span>':`<span class="av${v<0?' neg':''}">${v<0?'−':''}${esc(nf.format(Math.abs(Math.round(v))))}<small>đ</small></span>`;
+  const sorted=[...accts.filter(a=>a.kind!=='card'),...accts.filter(a=>a.kind==='card')];
+  $('#accts').innerHTML=sorted.map(a=>{
+    if(a.kind!=='card')return `<button class="acc" data-acc="${esc(a.id)}" type="button"><span class="an">${esc(a.name)}<small>${esc(a.note||KINDS[a.kind])}</small></span>${val(b[a.id])}<span class="kd">${KINDS[a.kind]}</span></button>`;
+    let h=`<button class="acc card" data-acc="${esc(a.id)}" type="button"><span class="an">${esc(a.name)} · còn lại<small>${esc(a.note||KINDS.card)}</small></span>${val(b[a.id])}`;
+    const L=a.limit||0;
+    if(b[a.id]!==null&&L){
+      const used=Math.max(0,L-b[a.id]),p=used/L*100,vo=openInst(a.id);
+      h+=`<span class="prog"><i style="width:${Math.min(100,p).toFixed(1)}%;background:${p>=50?'var(--err)':p>=30?'var(--warn)':'var(--lblue)'}"></i></span><span class="as">Hạn mức ${esc(nf.format(L))} đ · đang dùng ${short(used)||0} (${Math.round(p)}% · ${p>=50?'cao':p>=30?'cần chú ý':'tốt'})${vo?' · trả góp chưa đến kỳ '+short(vo):''}</span>`;
+    }
+    return h+'</button>';
+  }).join('')+'<button class="acc add" id="acAdd" type="button"><span class="plus">+</span><span>Thêm tài khoản</span><small>Tự có thêm mục chuyển khoản</small></button>';
+}
+let acEdit=null,acKind='pay',acDelArm=0;
+function setAcKind(k){
+  acKind=k;document.querySelectorAll('#acKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  $('#acLimitWrap').hidden=k!=='card';
+  $('#acBalLb').textContent=k==='card'?'Còn lại (hạn mức khả dụng)':'Số dư hiện tại';
+  const cand=accts.filter(a=>a.kind!=='card'&&a.id!==acEdit),cur=acEdit?(acc(acEdit)||{}).from:'';
+  const def=cur&&cand.some(a=>a.id===cur)?cur:(k==='card'?(cand.find(a=>a.kind==='save')||cand[0]||{}).id:(cand.find(a=>a.kind==='pay')||cand[0]||{}).id)||'';
+  $('#acFrom').innerHTML='<option value="">Không đặt mặc định</option>'+cand.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${KINDS[a.kind]})</option>`).join('');
+  $('#acFrom').value=def;
+  $('#acFromLb').textContent=k==='card'?'Trả thẻ (chuyển khoản vào thẻ) mặc định từ':'Khi chuyển khoản vào tài khoản này, mặc định chuyển từ';
+  acInfo();
+}
+function acInfo(){
+  const name=$('#acName').value.trim()||'tài khoản này';
+  $('#acInfo').textContent=(acEdit?'':'Sau khi lưu, ở tab Nhập chi sẽ có thêm mục “Chuyển khoản '+name+'”. ')+'Số dư: nhập đúng số đang hiện trên app ngân hàng lúc này; từ đó app tự cộng / trừ theo các khoản bạn nhập. Để trống nếu chưa muốn theo dõi số dư.';
+}
+$('#acName').addEventListener('input',acInfo);
+$('#acKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)setAcKind(b.dataset.k);});
+function openAc(id){
+  acEdit=id||null;acDelArm=0;const a=id?acc(id):null,b=balances();
+  $('#acForm').hidden=false;
+  $('#acTitle').textContent=a?'Sửa tài khoản: '+a.name:'Thêm tài khoản';
+  $('#acName').value=a?a.name:'';$('#acDesc').value=a?a.note:'';
+  document.querySelectorAll('#acKind button').forEach(x=>x.disabled=!!a&&x.dataset.k!==a.kind);
+  setAcKind(a?a.kind:'pay');
+  $('#acLimit').value=a&&a.limit?nf.format(a.limit):'';
+  $('#acBal').value=a&&b[a.id]!==null?nf.format(Math.max(0,Math.round(b[a.id]))):'';
+  $('#acDel').hidden=!a;$('#acDel').classList.remove('arm');$('#acDel').textContent='Xoá tài khoản';
+  $('#acSave').textContent=a?'Lưu thay đổi':'Thêm tài khoản';
+  $('#acForm').scrollIntoView({behavior:'smooth',block:'start'});
+  if(!a)setTimeout(()=>$('#acName').focus(),300);
+}
+function closeAc(){$('#acForm').hidden=true;acEdit=null;}
+$('#acCancel').addEventListener('click',closeAc);
+$('#acForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=sv($('#acName').value,24),note=sv($('#acDesc').value,40),from=$('#acFrom').value,bal=numIn($('#acBal')),lim=numIn($('#acLimit'));
+  if(!name){toast('Nhập tên tài khoản');$('#acName').focus();return}
+  if(accts.some(a=>a.id!==acEdit&&a.name.toLowerCase()===name.toLowerCase())){toast('Đã có tài khoản tên “'+name+'”');return}
+  if(acKind==='card'&&!lim&&!(acEdit&&acc(acEdit).limit)){toast('Nhập hạn mức thẻ');$('#acLimit').focus();return}
+  const L=acKind==='card'?(lim||acc(acEdit).limit):0;
+  if(acKind==='card'&&bal!==null&&bal>L){toast('“Còn lại” không thể lớn hơn hạn mức');return}
+  if(acEdit){
+    const a=acc(acEdit),cur=balances()[a.id];
+    Object.assign(a,{name,note,from});
+    if(a.kind==='card'&&lim)a.limit=lim;
+    if(bal!==null&&(cur===null||Math.max(0,Math.round(cur))!==bal)){a.base=bal;a.at=Date.now();}
+    persist();closeAc();accountsChanged();toast('Đã lưu tài khoản '+name);
+  }else{
+    let id;do{id='a'+Math.random().toString(36).slice(2,9)}while(acc(id));
+    const a={id,name,kind:acKind,note,from};
+    if(acKind==='card')a.limit=L;
+    if(bal!==null){a.base=bal;a.at=Date.now();}
+    accts.push(a);persist();closeAc();accountsChanged();
+    toast('Đã thêm '+name+' · có mục “Chuyển khoản '+name+'” ở tab Nhập chi');
+  }
 });
-$('#prevM').addEventListener('click',()=>{sel=ymAdd(sel,-1);catF=null;renderStats();});
-$('#nextM').addEventListener('click',()=>{sel=ymAdd(sel,1);catF=null;renderStats();});
+$('#acDel').addEventListener('click',()=>{
+  const a=acc(acEdit);if(!a)return;
+  const used=allItems().some(i=>i.s===a.id||i.f===a.id||i.to===a.id)||incs.some(i=>i.to===a.id)||recs.some(r=>r.src===a.id);
+  if(used){toast('Tài khoản đã có giao dịch nên không xoá được — chỉ đổi tên được');return}
+  if(Date.now()-acDelArm>4000){acDelArm=Date.now();$('#acDel').classList.add('arm');$('#acDel').textContent='Bấm lần nữa để xoá';return}
+  const i=accts.indexOf(a);accts.splice(i,1);accts.forEach(x=>{if(x.from===a.id)x.from='';});
+  persist();closeAc();accountsChanged();
+  toast('Đã xoá tài khoản '+a.name,()=>{accts.splice(Math.min(i,accts.length),0,a);persist();accountsChanged();});
+});
+
+/* ================= income ================= */
+let iKind='luong',iEdit=null,iToV='';
+const iAmt=$('#iAmt');
+function setIKind(k){iKind=k;document.querySelectorAll('#iKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));}
+$('#iKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setIKind(b.dataset.k);});
+function renderITo(){
+  const cand=nonCard();if(!cand.some(a=>a.id===iToV))iToV=firstPay();
+  $('#iTo').innerHTML=cand.map(a=>optBtn(a.id,a.name,a.id===iToV)).join('');
+}
+$('#iTo').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){iToV=b.dataset.s;renderITo();}});
+function resetIForm(){
+  iEdit=null;iAmt.value='';$('#iNote').value='';$('#iDate').value=todayISO();iToV=firstPay();renderITo();
+  $('#iTitle').textContent='Khoản thu mới';$('#iSave').textContent='Lưu khoản thu';$('#iCancel').hidden=$('#iDel').hidden=true;
+}
+function editInc(id){
+  const x=incs.find(i=>i.id===id);if(!x)return;
+  iEdit=id;iAmt.value=nf.format(x.a);setIKind(x.k);$('#iDate').value=x.d;$('#iNote').value=x.n;iToV=x.to;renderITo();
+  $('#iTitle').textContent='Sửa khoản thu';$('#iSave').textContent='Cập nhật';$('#iCancel').hidden=$('#iDel').hidden=false;
+  $('#iform').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#iform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const a=numIn(iAmt)||0,d=$('#iDate').value,n=$('#iNote').value.trim().slice(0,200);
+  if(!a){toast('Nhập số tiền thu');iAmt.focus();return}
+  if(!RE_D.test(d)){toast('Chọn ngày thu');return}
+  if(!acc(iToV)){toast('Chọn tài khoản nhận');return}
+  if(iEdit){const x=incs.find(i=>i.id===iEdit);if(x)Object.assign(x,{a,k:iKind,d,n,to:iToV});toast('Đã cập nhật khoản thu');}
+  else{incs.push({id:uid(),d,a,k:iKind,n,t:Date.now(),to:iToV});toast('Đã cộng '+money(a)+' vào '+accName(iToV));}
+  persist();resetIForm();renderAll();
+});
+$('#iCancel').addEventListener('click',resetIForm);
+$('#iDel').addEventListener('click',()=>{
+  const i=incs.findIndex(x=>x.id===iEdit);if(i<0)return;
+  const [x]=incs.splice(i,1);persist();resetIForm();renderAll();
+  toast('Đã xoá khoản thu '+money(x.a),()=>{incs.push(x);persist();renderAll();});
+});
+const incOf=ym=>incs.filter(i=>i.d.slice(0,7)===ym);
+function renderIncome(){
+  const by={};incs.forEach(i=>{const ym=i.d.slice(0,7);(by[ym]=by[ym]||[]).push(i);});
+  const keys=Object.keys(by).sort().reverse().slice(0,12);
+  $('#iSumAll').textContent=incs.length?'Tháng này: '+money(incOf(curYM()).reduce((s,i)=>s+i.a,0)):'';
+  $('#iList').innerHTML=keys.length?keys.map(ym=>{
+    const l=by[ym].slice().sort((x,y)=>y.d.localeCompare(x.d)||y.t-x.t);
+    return `<div class="dayh"><span>${ymLong(ym)}</span><span>${money(l.reduce((s,i)=>s+i.a,0))}</span></div><ul class="list">${l.map(i=>`<li><button class="item" data-inc="${esc(i.id)}" type="button"><span class="dot" style="--c:${i.k==='luong'?'#16A34A':'#15803D'}"></span><span class="m"><b>${esc(i.n||INK[i.k])}</b><small>${esc([i.n?INK[i.k]:'',dayLabel(i.d),'vào '+accName(i.to)].filter(Boolean).join(' · '))}</small></span><span class="a inc">+${money(i.a)}</span></button></li>`).join('')}</ul>`;
+  }).join(''):'<div class="empty">Chưa có khoản thu nào. Nhập lương hoặc thu nhập khác.</div>';
+}
+
+/* ================= backup / export / import ================= */
 async function shareFile(name,text,type){
   const blob=new Blob([text],{type});
-  try{
-    const f=new File([blob],name,{type});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}
-  }catch(err){if(err&&err.name==='AbortError')return false}
+  try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}
+  catch(err){if(err&&err.name==='AbortError')return false}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true;
 }
 const stamp=()=>todayISO().replace(/-/g,'');
-$('#expJson').addEventListener('click',async()=>{
+async function backupJson(){
   const items=allItems().sort((x,y)=>x.d.localeCompare(y.d)||x.t-y.t);
   if(!items.length&&!recs.length&&!incs.length){toast('Chưa có dữ liệu để sao lưu');return}
-  const ok=await shareFile('sochitieu-'+stamp()+'.json',JSON.stringify({app:'sochitieu',v:2,exported:new Date().toISOString(),items,recs,incs,acct}),'application/json');
+  const ok=await shareFile('sochitieu-'+stamp()+'.json',JSON.stringify({app:'sochitieu',v:3,exported:new Date().toISOString(),items,recs,incs,accts}),'application/json');
   if(ok){try{localStorage.setItem(KEY_BK,String(Date.now()))}catch(e){}renderBk();toast('Đã tạo file sao lưu '+items.length+' khoản');}
-});
+}
+$('#expJson').addEventListener('click',backupJson);
+$('#sideBkBtn').addEventListener('click',backupJson);
 $('#expCsv').addEventListener('click',async()=>{
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  const rows=[...allItems().map(i=>({d:i.d,t:i.t,r:[i.d,i.a,q(CM[i.c].n),q(i.n),q(isX(i.c)?CM[i.c].x:(SRCN[i.s]||''))].join(',')})),
-    ...incs.map(i=>({d:i.d,t:i.t,r:[i.d,i.a,q('Thu - '+INK[i.k]),q(i.n),q('ACB')].join(',')}))]
+  const rows=[...allItems().map(i=>({d:i.d,t:i.t,r:[i.d,i.a,q(catOf(i).n),q(i.n),q(isX(i)?accName(i.f)+' → '+accName(i.to):(i.s?accName(i.s)+(i.ib?' (trả góp)':''):''))].join(',')})),
+    ...incs.map(i=>({d:i.d,t:i.t,r:[i.d,i.a,q('Thu - '+INK[i.k]),q(i.n),q(accName(i.to))].join(',')}))]
     .sort((x,y)=>x.d.localeCompare(y.d)||x.t-y.t).map(x=>x.r);
   if(!rows.length){toast('Chưa có dữ liệu để xuất');return}
   await shareFile('sochitieu-'+stamp()+'.csv','﻿Ngày,Số tiền,Loại,Ghi chú,Nguồn\n'+rows.join('\n'),'text/csv');
@@ -678,61 +1065,59 @@ function parseCsv(text){
     else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
     else f+=ch;}
   if(f||row.length){row.push(f);rows.push(row)}
-  const byName=Object.fromEntries([...CATS,...XCATS].map(c=>[c.n.toLowerCase(),c.k]));const srcBy={acb:'acb',vpb:'vpb',visa:'visa','visa trả góp':'vl'};const outI=[];byName['hiếu hĩ']='hh';
-  const out=[];
+  const byName=Object.fromEntries(CATS.map(c=>[c.n.toLowerCase(),c.k]));byName['hiếu hĩ']='hh';
+  const accBy=nm=>{const s=String(nm||'').trim().toLowerCase().replace(/\s*\(trả góp\)$/,'');const a=accts.find(x=>x.name.toLowerCase()===s);return a?a.id:'';};
+  const out=[],outI=[];let bad=0;
   rows.forEach((r,idx)=>{
     if(r.length<3)return;
     let d=r[0].trim();const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)d=m[3]+'-'+pad(m[2])+'-'+pad(m[1]);
-    const a=Number(String(r[1]).replace(/\D/g,'')),cn=(r[2]||'').trim(),c=byName[cn.toLowerCase()]||(CM[cn]?cn:'');
+    const a=Number(String(r[1]).replace(/\D/g,'')),cn=(r[2]||'').trim(),cl=cn.toLowerCase(),src=(r[4]||'').trim(),n=(r[3]||'').trim().slice(0,200);
     if(!RE_D.test(d)||!a)return;
-    const ik=cn.toLowerCase()==='thu - lương'?'luong':cn.toLowerCase()==='thu - khác'?'khac':'';
-    if(ik){outI.push({id:uid()+'i'+idx,d,a,k:ik,n:(r[3]||'').trim().slice(0,200),t:idx});return}
-    if(!c)return;
-    const sv=srcBy[(r[4]||'').trim().toLowerCase()];
-    out.push({id:uid()+idx,d,a,c,n:(r[3]||'').trim().slice(0,200),t:idx,s:isX(c)?'acb':sv});
+    if(cl==='thu - lương'||cl==='thu - khác'){outI.push({id:uid()+'i'+idx,d,a,k:cl==='thu - lương'?'luong':'khac',n,t:idx,to:accBy(src)||firstPay()});return}
+    if(cl.startsWith('chuyển khoản ')){
+      const to=accBy(cn.replace(/^chuyển khoản\s+/i,'')),parts=src.split('→').map(s=>s.trim());
+      const fr=parts.length===2?accBy(parts[0]):'';
+      if(!to){bad++;return}
+      out.push({id:uid()+idx,d,a,n,t:idx,c:'xf',f:fr||defaultFrom(to),to});return;
+    }
+    const c=byName[cl]||(CM[cn]?cn:'');if(!c){bad++;return}
+    const it={id:uid()+idx,d,a,n,t:idx,c};const s=accBy(src);if(s){it.s=s;if(/\(trả góp\)$/.test(src))it.ib=true;}
+    out.push(it);
   });
-  return {items:out,incs:outI};
+  return {items:out,incs:outI,bad};
 }
 $('#impFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  let inc=[],incR=[],incI=[],incA=null;
+  let inc=[],incR=[],incI=[],fileAccts=null,bad=0;
   try{
     const text=await f.text();
-    if(/^\s*\{/.test(text)){const o=JSON.parse(text);incR=cleanRecs(o.recs);incI=cleanIncs(o.incs);incA=o.acct?cleanAcct(o.acct):null;inc=clean(Array.isArray(o.items)?o.items:Object.values(o.months||{}).flat());}
-    else{const pc=parseCsv(text);inc=pc.items;incI=pc.incs;}
+    if(/^\s*\{/.test(text)){
+      const o=JSON.parse(text);
+      if(Array.isArray(o.accts)||o.acct)fileAccts=cleanAccts(o);
+      incR=cleanRecs(o.recs);incI=cleanIncs(o.incs);inc=clean(Array.isArray(o.items)?o.items:Object.values(o.months||{}).flat());
+    }else{const pc=parseCsv(text);inc=pc.items;incI=pc.incs;bad=pc.bad;}
   }catch(err){toast('File không đúng định dạng');return}
-  if(!inc.length&&!incR.length&&!incI.length){toast('Không tìm thấy dữ liệu nào trong file');return}
+  if(!inc.length&&!incR.length&&!incI.length&&!fileAccts){toast('Không tìm thấy dữ liệu nào trong file');return}
+  if(fileAccts)for(const x of fileAccts){const i=accts.findIndex(a=>a.id===x.id);if(i<0)accts.push(x);else if(!accts[i].at&&x.at)accts[i]=x;}
   const ids=new Set(allItems().map(i=>i.id)),sig=new Set(allItems().map(i=>i.d+'|'+i.a+'|'+i.c+'|'+i.n));
   let add=0,skip=0;
-  for(const it of inc){
-    const k=it.d+'|'+it.a+'|'+it.c+'|'+it.n;
-    if(ids.has(it.id)||sig.has(k)){skip++;continue}
-    ids.add(it.id);sig.add(k);const ym=it.d.slice(0,7);(months[ym]=months[ym]||[]).push(it);add++;
-  }
+  for(const it of inc){const k=it.d+'|'+it.a+'|'+it.c+'|'+it.n;if(ids.has(it.id)||sig.has(k)){skip++;continue}ids.add(it.id);sig.add(k);(months[it.d.slice(0,7)]=months[it.d.slice(0,7)]||[]).push(it);add++;}
   let addR=0;const rids=new Set(recs.map(r=>r.id));for(const r of incR){if(!rids.has(r.id)){recs.push(r);addR++;}}
   let addI=0;const iids=new Set(incs.map(i=>i.id)),isig=new Set(incs.map(i=>i.d+'|'+i.a+'|'+i.k+'|'+i.n));
   for(const x of incI){const k=x.d+'|'+x.a+'|'+x.k+'|'+x.n;if(iids.has(x.id)||isig.has(k)){skip++;continue}iids.add(x.id);isig.add(k);incs.push(x);addI++;}
-  if(incA&&!acct.acb.at&&!acct.vpb.at&&!acct.visa.at&&!acct.visa.limit)acct=incA;
-  persist();runPosting();renderAll();toast('Đã nhập '+add+' khoản chi'+(addI?' + '+addI+' khoản thu':'')+(addR?' + '+addR+' khoản định kỳ':'')+(skip?' · bỏ qua '+skip+' trùng':''));
+  persist();runPosting();accountsChanged();
+  toast('Đã nhập '+add+' khoản chi'+(addI?' + '+addI+' khoản thu':'')+(addR?' + '+addR+' khoản định kỳ':'')+(skip?' · bỏ qua '+skip+' trùng':'')+(bad?' · '+bad+' dòng không nhận diện được':''));
 });
 function renderBk(){
-  const t=lastBk(),n=allItems().length,el=$('#bkInfo');
-  el.className=n>0&&(!t||Date.now()-t>30*864e5)?'warn':'';
+  const t=lastBk(),n=allItems().length,el=$('#bkInfo'),old=n>0&&(!t||Date.now()-t>30*864e5);
+  el.className=old?'warn':'';
   el.textContent=(t?'Sao lưu lần cuối: '+new Date(t).toLocaleDateString('vi-VN')+'. ':(n?'Chưa sao lưu lần nào. ':''))+'Dữ liệu chỉ nằm trên máy này — nên sao lưu định kỳ vào Tệp / iCloud Drive.';
+  $('#sideBk').textContent=t?'Lần cuối: '+new Date(t).toLocaleDateString('vi-VN')+(old?' · đã hơn 30 ngày':''):'Chưa sao lưu lần nào.';
 }
 
-/* ---------- recurring: loans / installments and fixed monthly costs ---------- */
-// rec = {id, kind:'loan'|'fixed', name, a, c, day, start:'YYYY-MM', total, left, last:'YYYY-MM'|null, paused}
-const RE_YM=/^\d{4}-\d{2}$/;
-const int=(v,lo,hi)=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):lo;};
-const cleanRecs=arr=>Array.isArray(arr)?arr.filter(r=>r&&typeof r.id==='string'&&(r.kind==='loan'||r.kind==='fixed')&&typeof r.a==='number'&&r.a>0&&CM[r.c]&&RE_YM.test(r.start)).map(r=>({
-  id:r.id,kind:r.kind,name:String(r.name||'').slice(0,80),a:r.a,c:r.c,day:int(r.day,1,31),start:r.start,
-  total:r.kind==='loan'?int(r.total,1,600):0,left:r.kind==='loan'?int(r.left,0,600):0,
-  last:RE_YM.test(r.last||'')?r.last:null,paused:!!r.paused,
-  src:['acb','vpb','visa'].includes(r.src)?r.src:'acb',blk:num(r.blk)||0,bt:num(r.bt)||0})):[];
+/* ================= recurring ================= */
 const dueDate=(ym,day)=>ym+'-'+pad(Math.min(day,daysIn(ym)));
 const fmtDate=iso=>{const [y,m,d]=iso.split('-');return Number(d)+'/'+Number(m)+'/'+y;};
-// periods that are due now (not yet posted), and the next period after them
 function plan(r){
   const cur=curYM(),dn=new Date().getDate(),out=[];
   let next=r.last?ymAdd(r.last,1):r.start,left=r.kind==='loan'?r.left:Infinity;
@@ -749,7 +1134,9 @@ function runPosting(){
     if(r.paused)continue;
     for(const ym of plan(r).due){
       const tag=r.kind==='loan'?' · kỳ '+(r.total-r.left+1)+'/'+r.total:'';
-      (months[ym]=months[ym]||[]).push({id:uid(),d:dueDate(ym,r.day),a:r.a,c:r.c,n:(r.name+tag).slice(0,200),t:now+n,r:r.id,s:r.kind==='loan'&&r.src==='visa'?'vl':r.src});
+      const it={id:uid(),d:dueDate(ym,r.day),a:r.a,c:r.c,n:(r.name+tag).slice(0,200),t:now+n,r:r.id,s:r.src};
+      if(isCardLoan(r))it.ib=true;
+      (months[ym]=months[ym]||[]).push(it);
       r.last=ym;if(r.kind==='loan')r.left--;n++;
     }
   }
@@ -761,27 +1148,26 @@ function postAndTell(){const n=runPosting();if(n){renderAll();toast('Đã tự g
 let rKind='loan',rCat='tg',rEdit=null,rSrcV='acb',rBlkNow=true;
 $('#rCats').innerHTML=CATS.map(c=>`<button type="button" class="cat" data-c="${c.k}" style="--c:${c.c}" aria-pressed="false"><span class="dot"></span>${c.n}</button>`).join('');
 function setRCat(k){rCat=k;document.querySelectorAll('#rCats .cat').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));}
+const rBlkVis=()=>{const show=rKind==='loan'&&isCard(rSrcV)&&!rEdit;$('#rBlkWrap').hidden=!show;if(show)$('#rBlkLb').textContent='Hạn mức thẻ '+accName(rSrcV)+' cho khoản trả góp này';};
+function renderRSrc(){if(!acc(rSrcV))rSrcV=firstPay();$('#rSrc').innerHTML=accts.map(a=>optBtn(a.id,a.name,a.id===rSrcV)).join('');rBlkVis();}
+function setRSrc(s){rSrcV=s;renderRSrc();rPreview();}
 function setRKind(k,keepCat){
   rKind=k;document.querySelectorAll('#rKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
   document.querySelectorAll('.loanOnly').forEach(el=>el.hidden=k!=='loan');
   $('#rName').placeholder=k==='loan'?'VD: Trả góp iPhone, vay mua nhà':'VD: Tiền nhà, internet, học phí';
   if(!keepCat)setRCat(k==='loan'?'tg':'sh');
-  if(typeof rBlkVis==='function')rBlkVis();
-  rPreview();
+  rBlkVis();rPreview();
 }
+function setRBlk(v){rBlkNow=v;document.querySelectorAll('#rBlk button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.b==='1')===v));rPreview();}
 $('#rKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!rEdit)setRKind(b.dataset.k);});
 $('#rCats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(b)setRCat(b.dataset.c);});
-const rBlkVis=()=>{$('#rBlkWrap').hidden=!(rKind==='loan'&&rSrcV==='visa'&&!rEdit);};
-function setRSrc(s){rSrcV=s;document.querySelectorAll('#rSrc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));rBlkVis();rPreview();}
-function setRBlk(v){rBlkNow=v;document.querySelectorAll('#rBlk button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.b==='1')===v));rPreview();}
-$('#rSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setRSrc(b.dataset.s);});
+$('#rSrc').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setRSrc(b.dataset.s);});
 $('#rBlk').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setRBlk(b.dataset.b==='1');});
 const rAmt=$('#rAmt');
 const rAmtVal=()=>Number(rAmt.value.replace(/\D/g,''))||0;
 rAmt.addEventListener('input',()=>{const d=rAmt.value.replace(/\D/g,'').slice(0,13);rAmt.value=d?nf.format(Number(d)):'';rPreview();});
 ['#rTotal','#rLeft','#rDay','#rStart'].forEach(s=>$(s).addEventListener('input',rPreview));
 $('#rTotal').addEventListener('input',()=>{$('#rLeft').placeholder=$('#rTotal').value||'12';});
-
 function readRForm(){
   const r={kind:rKind,src:rSrcV,name:$('#rName').value.trim().slice(0,80),a:rAmtVal(),c:rCat,day:int($('#rDay').value||1,1,31),start:$('#rStart').value,total:0,left:0,last:null,paused:false};
   if(rKind==='loan'){r.total=int($('#rTotal').value,1,600);r.left=Math.min(r.total,int($('#rLeft').value===''?r.total:$('#rLeft').value,0,600));}
@@ -800,8 +1186,8 @@ function rPreview(){
     else parts.push('Sau lần ghi này là trả xong.');
   }
   if(p.due.length>1)parts.push('Nếu bạn đã tự nhập các tháng này rồi, hãy chọn tháng bắt đầu muộn hơn.');
-  if(r.kind==='loan'&&r.src==='visa'&&!rEdit)parts.push(rBlkNow?'Trả góp qua thẻ: trừ ngay '+money(r.a*r.left)+' khỏi “Còn lại” của Visa (ngân hàng giữ hạn mức). Mỗi kỳ chỉ ghi khoản chi, không trừ thêm.':'Không trừ thêm hạn mức Visa vì số “Còn lại” bạn đã nhập đã tính khoản này.');
-  else if(r.kind==='fixed'||r.src!=='visa')parts.push('Mỗi kỳ trừ vào '+SRCN[r.src]+'.');
+  if(isCardLoan(r)&&!rEdit)parts.push(rBlkNow?'Trả góp qua thẻ: trừ ngay '+money(r.a*r.left)+' khỏi “Còn lại” của '+accName(r.src)+' (ngân hàng giữ hạn mức). Mỗi kỳ chỉ ghi khoản chi, không trừ thêm.':'Không trừ thêm hạn mức '+accName(r.src)+' vì số “Còn lại” bạn đã nhập đã tính khoản này.');
+  else if(!isCardLoan(r))parts.push('Mỗi kỳ trừ vào '+accName(r.src)+'.');
   el.textContent=parts.join(' ');
 }
 function resetRForm(){
@@ -810,18 +1196,17 @@ function resetRForm(){
   $('#rTitle').textContent='Thêm khoản định kỳ';$('#rSave').textContent='Lưu khoản định kỳ';
   $('#rCancel').hidden=$('#rPause').hidden=$('#rDel').hidden=true;
   document.querySelectorAll('#rKind button').forEach(b=>b.disabled=false);
-  rSrcV='acb';document.querySelectorAll('#rSrc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==='acb'));setRBlk(true);
-  setRKind(rKind);
+  rSrcV=firstPay();renderRSrc();setRBlk(true);setRKind(rKind);
 }
 function editRec(id){
   const r=recs.find(x=>x.id===id);if(!r)return;
-  rEdit=id;setRKind(r.kind,true);setRCat(r.c);setRSrc(r.src||'acb');
+  rEdit=id;rSrcV=r.src;renderRSrc();setRKind(r.kind,true);setRCat(r.c);
   document.querySelectorAll('#rKind button').forEach(b=>b.disabled=b.dataset.k!==r.kind);
   $('#rName').value=r.name;rAmt.value=nf.format(r.a);$('#rDay').value=r.day;$('#rStart').value=r.start;$('#rStart').disabled=!!r.last;
   if(r.kind==='loan'){$('#rTotal').value=r.total;$('#rLeft').value=r.left;}
   $('#rTitle').textContent='Sửa: '+(r.name||'khoản định kỳ');$('#rSave').textContent='Cập nhật';
   $('#rCancel').hidden=$('#rDel').hidden=$('#rPause').hidden=false;$('#rPause').textContent=r.paused?'Tiếp tục':'Tạm dừng';
-  rPreview();$('#rform').scrollIntoView({behavior:'smooth',block:'start'});
+  rPreview();go('dinh-ky');$('#rform').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('#rform').addEventListener('submit',e=>{
   e.preventDefault();
@@ -830,15 +1215,15 @@ $('#rform').addEventListener('submit',e=>{
   if(!r.a){toast('Nhập số tiền mỗi tháng');rAmt.focus();return}
   if(!RE_YM.test(r.start)){toast('Chọn tháng bắt đầu');return}
   if(r.kind==='loan'&&!$('#rTotal').value){toast('Nhập tổng số tháng phải trả');$('#rTotal').focus();return}
-  const isVL=x=>x.kind==='loan'&&x.src==='visa';
+  if(!acc(r.src)){toast('Chọn tài khoản trả');return}
   if(rEdit){
     const i=recs.findIndex(x=>x.id===rEdit);
     if(i>=0){
       const o=recs[i];let blk=o.blk||0,bt=o.bt||0;
-      if(isVL(r)){if(isVL(o)){if(bt)blk+=r.a*r.left-o.a*o.left;}else{blk=r.a*r.left;bt=Date.now();}}else{blk=0;bt=0;}
+      if(isCardLoan(r)){if(isCardLoan(o)&&o.src===r.src){if(bt)blk+=r.a*r.left-o.a*o.left;}else{blk=r.a*r.left;bt=Date.now();}}else{blk=0;bt=0;}
       recs[i]={...o,...r,id:rEdit,blk,bt};
     }
-  }else recs.push({...r,id:uid(),blk:isVL(r)?r.a*r.left:0,bt:isVL(r)&&rBlkNow?Date.now():0});
+  }else recs.push({...r,id:uid(),blk:isCardLoan(r)?r.a*r.left:0,bt:isCardLoan(r)&&rBlkNow?Date.now():0});
   persist();const n=runPosting();
   toast((rEdit?'Đã cập nhật':'Đã lưu')+' “'+r.name+'”'+(n?' · đã ghi '+n+' khoản vào sổ':''));
   resetRForm();renderAll();
@@ -846,10 +1231,8 @@ $('#rform').addEventListener('submit',e=>{
 $('#rCancel').addEventListener('click',resetRForm);
 $('#rPause').addEventListener('click',()=>{
   const r=recs.find(x=>x.id===rEdit);if(!r)return;
-  if(r.paused){ // resume: skip months missed while paused
-    r.paused=false;const floor=ymAdd(curYM(),-1);
-    if((r.last&&r.last<floor)||(!r.last&&r.start<=floor))r.last=floor;
-  }else r.paused=true;
+  if(r.paused){r.paused=false;const floor=ymAdd(curYM(),-1);if((r.last&&r.last<floor)||(!r.last&&r.start<=floor))r.last=floor;}
+  else r.paused=true;
   persist();const n=runPosting();toast(r.paused?'Đã tạm dừng “'+r.name+'”':'Đã tiếp tục “'+r.name+'”'+(n?' · ghi '+n+' khoản':''));
   resetRForm();renderAll();
 });
@@ -858,7 +1241,6 @@ $('#rDel').addEventListener('click',()=>{
   const [r]=recs.splice(i,1);persist();resetRForm();renderAll();
   toast('Đã xoá “'+r.name+'” (các khoản đã ghi vẫn giữ)',()=>{recs.splice(Math.min(i,recs.length),0,r);persist();renderAll();});
 });
-
 function renderRecs(){
   const act=recs.filter(r=>!r.paused&&(r.kind==='fixed'||r.left>0));
   const loanM=act.filter(r=>r.kind==='loan').reduce((s,r)=>s+r.a,0),fixM=act.filter(r=>r.kind==='fixed').reduce((s,r)=>s+r.a,0);
@@ -871,11 +1253,11 @@ function renderRecs(){
     const nextTxt=r.paused?'Đang tạm dừng':p.due.length?'Đến hạn, sẽ ghi khi mở app':p.next?'Kỳ tới: '+fmtDate(dueDate(p.next,r.day)):'';
     if(r.kind==='loan'){
       const paid=r.total-r.left,pct=r.total?paid/r.total*100:0;
-      info=(r.src==='visa'?'Qua thẻ Visa · ':'Trả từ '+SRCN[r.src]+' · ')+(done?'Đã trả xong '+r.total+' kỳ':'Đã trả '+paid+'/'+r.total+' kỳ · còn '+r.left+' tháng · còn nợ '+money(r.left*r.a));
+      info=(isCardLoan(r)?'Qua thẻ '+accName(r.src)+' · ':'Trả từ '+accName(r.src)+' · ')+(done?'Đã trả xong '+r.total+' kỳ':'Đã trả '+paid+'/'+r.total+' kỳ · còn '+r.left+' tháng · còn nợ '+money(r.left*r.a));
       if(!done&&p.next&&!r.paused)info+=' · xong '+ymLong(ymAdd(p.next,p.leftAfter-1)).replace('Tháng ','T');
-      prog=`<span class="prog"><i style="width:${pct.toFixed(1)}%;background:${c.c}"></i></span>`;
-    }else info=c.n+' · '+SRCN[r.src]+' · ngày '+r.day+' hằng tháng';
-    return `<li><button class="item rec${r.paused||done?' off':''}" data-rid="${esc(r.id)}"><span class="dot" style="--c:${c.c}"></span><span class="m"><b>${esc(r.name)}</b><small>${esc(info)}</small>${prog}<small>${done?'':esc(nextTxt)}</small></span><span class="a">${money(r.a)}<small>/tháng</small></span></button></li>`;
+      prog=`<span class="prog"><i style="width:${pct.toFixed(1)}%;background:var(--royal)"></i></span>`;
+    }else info=c.n+' · '+accName(r.src)+' · ngày '+r.day+' hằng tháng';
+    return `<li><button class="item rec${r.paused||done?' off':''}" data-rid="${esc(r.id)}" type="button"><span class="dot" style="--c:${c.c}"></span><span class="m"><b>${esc(r.name)}</b><small>${esc(info)}</small>${prog}<small>${done?'':esc(nextTxt)}</small></span><span class="a">${money(r.a)}<small>/tháng</small></span></button></li>`;
   };
   const loans=recs.filter(r=>r.kind==='loan').sort((x,y)=>(x.left<=0)-(y.left<=0)||y.a-x.a);
   const fixes=recs.filter(r=>r.kind==='fixed').sort((x,y)=>x.paused-y.paused||x.day-y.day);
@@ -884,149 +1266,41 @@ function renderRecs(){
   $('#cLoan').textContent=loans.length?loans.filter(r=>r.left>0).length+' đang trả':'';
   $('#cFix').textContent=fixes.length?fixes.length+' khoản':'';
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-rid]');if(b)editRec(b.dataset.rid);});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')postAndTell();});
 
-/* ---------- accounts: ACB (lương + thu ngoài), VPB (tiết kiệm), Visa (thẻ VPB Mastercard) ---------- */
-// Balance = số dư đặt lúc `at` + mọi khoản tạo SAU thời điểm đó (theo t). Khoản nhập trước không làm lệch số dư.
-function balances(){
-  const b={},at={};
-  for(const k of ['acb','vpb','visa']){const a=acct[k]||{};at[k]=a.at||0;b[k]=a.at?a.base:null;}
-  const add=(k,v,t)=>{if(b[k]!==null&&t>at[k])b[k]+=v;};
-  for(const it of allItems()){
-    if(it.c==='ckv'){add('acb',-it.a,it.t);add('vpb',it.a,it.t);}
-    else if(it.c==='ckc'){add('vpb',-it.a,it.t);add('visa',it.a,it.t);}
-    else if(it.s==='acb'||it.s==='vpb'||it.s==='visa')add(it.s,-it.a,it.t);   // 'vl' (kỳ trả góp Visa) không trừ thêm
-  }
-  for(const i of incs)add('acb',i.a,i.t);
-  for(const r of recs)if(r.kind==='loan'&&r.src==='visa'&&r.blk&&r.bt)add('visa',-r.blk,r.bt); // hạn mức bị giữ cho trả góp
-  return b;
-}
-const vlOpen=()=>recs.filter(r=>r.kind==='loan'&&r.src==='visa'&&r.left>0).reduce((s,r)=>s+r.a*r.left,0);
-const numIn=el=>{const d=el.value.replace(/\D/g,'');return d?Number(d):null;};
-document.querySelectorAll('input.money').forEach(el=>el.addEventListener('input',()=>{const d=el.value.replace(/\D/g,'').slice(0,13);el.value=d?nf.format(Number(d)):'';}));
-
-function renderAccts(){
-  const b=balances(),L=acct.visa.limit||0;
-  const val=v=>v===null?'<span class="av none">Chạm để nhập số dư</span>':`<span class="av${v<0?' neg':''}">${v<0?'−':''}${esc(nf.format(Math.abs(Math.round(v))))}<small>đ</small></span>`;
-  let visa=`<button class="acc visa" data-acc="visa"><span class="an">Visa · còn lại<small>Thẻ VPB Mastercard</small></span>${val(b.visa)}`;
-  if(b.visa!==null&&L){
-    const used=Math.max(0,L-b.visa),p=used/L*100,vo=vlOpen();
-    visa+=`<span class="prog"><i style="width:${Math.min(100,p).toFixed(1)}%;background:${p>=50?'var(--red)':p>=30?'#f0a400':'#5fd08a'}"></i></span><span class="as">Hạn mức ${esc(nf.format(L))} đ · đang dùng ${short(used)||0} (${Math.round(p)}%)${vo?' · trong đó trả góp chưa đến kỳ '+short(vo):''}</span>`;
-  }
-  visa+='</button>';
-  $('#accts').innerHTML=`<button class="acc" data-acc="acb"><span class="an">ACB<small>Lương + thu ngoài</small></span>${val(b.acb)}</button><button class="acc" data-acc="vpb"><span class="an">VPB<small>Tiết kiệm</small></span>${val(b.vpb)}</button>`+visa;
-}
-let balK=null;
-function editBal(k){
-  balK=k;const b=balances();
-  $('#balForm').hidden=false;$('#balTitle').textContent=k==='visa'?'Thẻ Visa: hạn mức & còn lại':'Số dư '+k.toUpperCase();
-  $('#balLimitWrap').hidden=k!=='visa';$('#balAmtLb').textContent=k==='visa'?'Còn lại (hạn mức khả dụng)':'Số dư hiện tại';
-  $('#balLimit').value=acct.visa.limit?nf.format(acct.visa.limit):'';
-  $('#balAmt').value=b[k]!==null?nf.format(Math.max(0,Math.round(b[k]))):'';
-  $('#balNote').textContent='Nhập đúng số đang hiện trên app ngân hàng lúc này. Từ giờ app tự cộng/trừ theo các khoản bạn nhập. Khi thấy lệch với ngân hàng (phí, lãi…), quay lại đây để điều chỉnh.';
-  $('#balForm').scrollIntoView({behavior:'smooth',block:'start'});
-}
-$('#balForm').addEventListener('submit',e=>{
-  e.preventDefault();const v=numIn($('#balAmt'));
-  if(v===null){toast('Nhập số dư');$('#balAmt').focus();return}
-  if(balK==='visa'){
-    const L=numIn($('#balLimit'));
-    if(!L){toast('Nhập hạn mức thẻ');$('#balLimit').focus();return}
-    if(v>L){toast('“Còn lại” không thể lớn hơn hạn mức');return}
-    acct.visa={base:v,at:Date.now(),limit:L};
-  }else acct[balK]={base:v,at:Date.now()};
-  persist();$('#balForm').hidden=true;renderAll();toast('Đã cập nhật số dư '+(balK==='visa'?'Visa':balK.toUpperCase()));
-});
-$('#balCancel').addEventListener('click',()=>{$('#balForm').hidden=true;});
-
-/* ---------- income (Lương / Khác → ACB) ---------- */
-let iKind='luong',iEdit=null;
-const iAmt=$('#iAmt');
-function setIKind(k){iKind=k;document.querySelectorAll('#iKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));}
-$('#iKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setIKind(b.dataset.k);});
-function resetIForm(){
-  iEdit=null;iAmt.value='';$('#iNote').value='';$('#iDate').value=todayISO();
-  $('#iTitle').textContent='Khoản thu mới';$('#iSave').textContent='Lưu khoản thu';$('#iCancel').hidden=$('#iDel').hidden=true;
-}
-function editInc(id){
-  const x=incs.find(i=>i.id===id);if(!x)return;
-  iEdit=id;iAmt.value=nf.format(x.a);setIKind(x.k);$('#iDate').value=x.d;$('#iNote').value=x.n;
-  $('#iTitle').textContent='Sửa khoản thu';$('#iSave').textContent='Cập nhật';$('#iCancel').hidden=$('#iDel').hidden=false;
-  $('#iform').scrollIntoView({behavior:'smooth',block:'start'});
-}
-$('#iform').addEventListener('submit',e=>{
-  e.preventDefault();
-  const a=numIn(iAmt)||0,d=$('#iDate').value,n=$('#iNote').value.trim().slice(0,200);
-  if(!a){toast('Nhập số tiền thu');iAmt.focus();return}
-  if(!RE_D.test(d)){toast('Chọn ngày thu');return}
-  if(iEdit){const x=incs.find(i=>i.id===iEdit);if(x)Object.assign(x,{a,k:iKind,d,n});toast('Đã cập nhật khoản thu');}
-  else{incs.push({id:uid(),d,a,k:iKind,n,t:Date.now()});toast('Đã cộng '+money(a)+' vào ACB');}
-  persist();resetIForm();renderAll();
-});
-$('#iCancel').addEventListener('click',resetIForm);
-$('#iDel').addEventListener('click',()=>{
-  const i=incs.findIndex(x=>x.id===iEdit);if(i<0)return;
-  const [x]=incs.splice(i,1);persist();resetIForm();renderAll();
-  toast('Đã xoá khoản thu '+money(x.a),()=>{incs.push(x);persist();renderAll();});
-});
-const incOf=ym=>incs.filter(i=>i.d.slice(0,7)===ym);
-function renderIncome(){
-  const by={};incs.forEach(i=>{const ym=i.d.slice(0,7);(by[ym]=by[ym]||[]).push(i);});
-  const keys=Object.keys(by).sort().reverse().slice(0,12);
-  const cm=incOf(curYM()).reduce((s,i)=>s+i.a,0);
-  $('#iSumAll').textContent=incs.length?'Tháng này: '+money(cm):'';
-  $('#iList').innerHTML=keys.length?keys.map(ym=>{
-    const l=by[ym].slice().sort((x,y)=>y.d.localeCompare(x.d)||y.t-x.t);
-    return `<div class="dayh"><span>${ymLong(ym)}</span><span>${money(l.reduce((s,i)=>s+i.a,0))}</span></div><ul class="list">${l.map(i=>`<li><button class="item" data-inc="${esc(i.id)}"><span class="dot" style="--c:${i.k==='luong'?'#2f9e44':'#74b816'}"></span><span class="m"><b>${esc(i.n||INK[i.k])}</b><small>${[i.n?INK[i.k]:'',dayLabel(i.d),'vào ACB'].filter(Boolean).join(' · ')}</small></span><span class="a inc">+${money(i.a)}</span></button></li>`).join('')}</ul>`;
-  }).join(''):'<div class="empty">Chưa có khoản thu nào. Nhập lương hoặc thu nhập khác ở trên.</div>';
-}
+/* ================= events / navigation ================= */
+function renderAll(){renderRecent();renderStats();renderBk();renderRecs();renderIncome();renderAccts();}
+function accountsChanged(){renderCatsForm();renderITo();renderRSrc();rPreview();renderAll();}
 document.addEventListener('click',e=>{
-  const ic=e.target.closest('[data-inc]');if(ic){editInc(ic.dataset.inc);return}
-  const ac=e.target.closest('[data-acc]');if(ac)editBal(ac.dataset.acc);
+  const t=e.target;
+  const it=t.closest('.item[data-id]');if(it){startEdit(it.dataset.id);return}
+  const rc=t.closest('[data-rid]');if(rc){editRec(rc.dataset.rid);return}
+  const ic=t.closest('[data-inc]');if(ic){editInc(ic.dataset.inc);return}
+  if(t.closest('#acAdd')){openAc(null);return}
+  const ac=t.closest('[data-acc]');if(ac){openAc(ac.dataset.acc);return}
+  const c=t.closest('.col');if(c){sel=c.dataset.ym;catF=null;renderStats();return}
+  const r=t.closest('.crow');if(r){catF=catF===r.dataset.c?null:r.dataset.c;renderStats();if(catF)$('#detail').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.closest('#clrF')){catF=null;renderStats();return}
+  if(t.closest('#goAdd')){resetForm();if(sel!==curYM())$('#date').value=sel+'-01';go('nhap');amt.focus();return}
+  const tab=t.closest('.tab');if(tab){go(tab.dataset.v);window.scrollTo(0,0);}
 });
-
-/* ---------- financial health (per selected month) ---------- */
-function renderHealth(){
-  const I=incOf(sel).reduce((s,i)=>s+i.a,0),S=total(sel),b=balances(),L=acct.visa.limit||0;
-  const ckv=(months[sel]||[]).filter(i=>i.c==='ckv').reduce((s,i)=>s+i.a,0);
-  const debtPay=spend(sel).filter(i=>i.c==='tg').reduce((s,i)=>s+i.a,0);
-  const net=I-S,pc=I?Math.min(100,S/I*100):(S?100:0);
-  $('#hMonth').textContent=ymLong(sel);
-  $('#hFlow').innerHTML=`<div class="fl"><span>Thu<b class="inc">${short(I)||0}</b></span><span>Chi<b>${short(S)||0}</b></span><span>Còn dư<b class="${net<0?'neg':'inc'}">${net<0?'−':''}${short(Math.abs(net))||0}</b></span></div><span class="prog fat"><i style="width:${pc.toFixed(1)}%;background:${net<0?'var(--red)':'var(--ink)'}"></i></span><small>${I?'Đã chi '+Math.round(S/I*100)+'% thu nhập tháng'+(ckv?' · đã chuyển '+short(ckv)+' sang VPB':''):'Chưa nhập thu nhập của tháng này (tab Thu nhập)'}</small>`;
-  const rows=[];
-  const R=(lab,val,lvl,hint)=>rows.push(`<li class="h ${lvl}"><i></i><span class="hl">${lab}<small>${hint}</small></span><b>${val}</b></li>`);
-  if(I){const r=(I-S)/I*100;R('Tỷ lệ để dành',Math.round(r)+'%',r>=20?'g':r>=10?'w':'b','(Thu − chi) / thu · nên từ 20% trở lên');}
-  else R('Tỷ lệ để dành','—','n','Cần nhập thu nhập của tháng');
-  if(I){const r=debtPay/I*100;R('Trả nợ / thu nhập',Math.round(r)+'%',r<=30?'g':r<=40?'w':'b','Trả góp, vay trong tháng · nên ≤ 30%');}
-  else R('Trả nợ / thu nhập','—','n','Cần nhập thu nhập của tháng');
-  if(b.visa!==null&&L){const u=Math.max(0,L-b.visa)/L*100;R('Mức dùng thẻ Visa',Math.round(u)+'%',u<30?'g':u<50?'w':'b','Dư nợ / hạn mức (hiện tại) · nên dưới 30%');}
-  else R('Mức dùng thẻ Visa','—','n','Nhập hạn mức và còn lại ở tab Thu nhập');
-  const past=[1,2,3].map(k=>total(ymAdd(curYM(),-k))).filter(v=>v>0);
-  const avg=past.length?past.reduce((s,v)=>s+v,0)/past.length:total(curYM());
-  if(b.vpb!==null&&avg>0){const m=b.vpb/avg;R('Quỹ dự phòng (VPB)',m.toFixed(1).replace('.',',')+' tháng',m>=6?'g':m>=3?'w':'b','VPB đủ cho bao nhiêu tháng chi tiêu · nên 3–6 tháng');}
-  else R('Quỹ dự phòng (VPB)','—','n',b.vpb===null?'Nhập số dư VPB ở tab Thu nhập':'Cần thêm dữ liệu chi tiêu');
-  if(b.acb!==null&&b.vpb!==null){
-    const other=recs.filter(r=>r.kind==='loan'&&r.src!=='visa').reduce((s,r)=>s+r.a*r.left,0);
-    const card=b.visa!==null&&L?Math.max(0,L-b.visa):0,nw=b.acb+b.vpb-card-other;
-    R('Tài sản ròng',(nw<0?'−':'')+(short(Math.abs(nw))||'0'),nw>=0?'g':'b','ACB + VPB − dư nợ thẻ − nợ vay khác (hiện tại)');
-  }else R('Tài sản ròng','—','n','Nhập số dư ACB và VPB ở tab Thu nhập');
-  $('#hList').innerHTML=rows.join('');
-}
-
-/* ---------- tabs (hash routing) ---------- */
+$('#prevM').addEventListener('click',()=>{sel=ymAdd(sel,-1);catF=null;renderStats();});
+$('#nextM').addEventListener('click',()=>{sel=ymAdd(sel,1);catF=null;renderStats();});
 function go(v){
-  if(!['nhap','thu-nhap','thong-ke','dinh-ky'].includes(v))v='nhap';
+  if(!PAGES[v])v='nhap';
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+  $('#pgTitle').textContent=PAGES[v][0];$('#pgSub').textContent=PAGES[v][1];
   if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){}}
   if(v==='thong-ke'){firstScroll=true;renderStats();}
 }
-document.querySelector('.tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t){go(t.dataset.v);window.scrollTo(0,0);}});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')postAndTell();});
 
-/* ---------- boot ---------- */
+/* ================= boot ================= */
 load();
+curSrc=firstPay();
+renderCatsForm();
+resetForm();
 resetRForm();
 resetIForm();
 go(location.hash.slice(1));
