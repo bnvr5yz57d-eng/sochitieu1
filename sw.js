@@ -1,6 +1,6 @@
 // Service worker: cache app shell so the app opens offline.
 // Stale-while-revalidate: serve from cache instantly, refresh cache in background when online.
-const CACHE = 'sochitieu-v7';
+const CACHE = 'sochitieu-v8';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

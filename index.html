@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Sổ chi tiêu</title>
+<script>try{var t=localStorage.getItem("sochitieu.theme");document.documentElement.dataset.theme=/^(brand|night|sky|light)$/.test(t)?t:"brand"}catch(e){document.documentElement.dataset.theme="brand"}</script>
 <style>
 /* Bento SaaS guideline: brand blues, cool slate neutrals, semantic status (luôn kèm chữ),
    bo góc 3 cấp 24/16/12, single-elevation, sidebar 256px (desktop) + header dính, lưới 8/4.
@@ -299,6 +300,59 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
 .toast button{border:0;background:var(--royal);color:#fff;border-radius:var(--r-ctl);min-height:34px;padding:0 12px;font-weight:600}
 @media(max-width:420px){.split{grid-template-columns:1fr;justify-items:center}.split>div:last-child{width:100%}.row2{grid-template-columns:1fr}.tiles{gap:6px}.tile{padding:8px 9px}.tile b{font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ================= theme (giao diện) ================= */
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none}
+html[data-theme=brand] body::before{background:
+  radial-gradient(560px 440px at 105% -5%,rgba(96,165,250,.45),transparent 70%),
+  radial-gradient(620px 520px at -10% 105%,rgba(96,165,250,.30),transparent 70%),
+  radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.5px) 0 0/18px 18px,
+  linear-gradient(160deg,var(--deep) 0%,var(--brand) 52%,var(--royal) 100%)}
+html[data-theme=night]{color-scheme:dark;--bg:#071933;--surface:#0B2447;--surface2:#112D56;--border:rgba(255,255,255,.12);--border2:rgba(255,255,255,.22);
+  --text:#F8FAFC;--text2:#CBD5E1;--muted:#94A3B8;--pale:rgba(59,130,246,.18);--info-t:#60A5FA;--dsurf:#0B2447;--shadow:0 1px 3px rgba(0,0,0,.35)}
+html[data-theme=night] body::before{background:
+  radial-gradient(600px 460px at 105% -5%,rgba(37,99,235,.40),transparent 70%),
+  radial-gradient(640px 520px at -10% 100%,rgba(3,78,161,.45),transparent 70%),
+  radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.5px) 0 0/18px 18px,
+  linear-gradient(170deg,#071933,#0B2447)}
+html[data-theme=sky] body::before{background:
+  radial-gradient(640px 520px at 105% 100%,rgba(96,165,250,.40),transparent 70%),
+  radial-gradient(560px 480px at -10% 45%,rgba(191,219,254,.9),transparent 70%),
+  linear-gradient(180deg,#EFF6FF,#BFDBFE)}
+html[data-theme=brand] .work::before,html[data-theme=brand] .work::after,
+html[data-theme=night] .work::before,html[data-theme=night] .work::after{display:none}
+html[data-theme=brand] body,html[data-theme=night] body,html[data-theme=sky] body{background:var(--bg)}
+html[data-theme=brand] .top.scr{background:rgba(11,36,71,.6)}
+html[data-theme=night] .top.scr{background:rgba(7,25,51,.88)}
+html[data-theme=night] .tabs{background:rgba(11,36,71,.94);border-top-color:var(--dborder)}
+html[data-theme=night] .exec,html[data-theme=night] .acc.card,html[data-theme=night] .ttip,html[data-theme=night] .toast{background:#112D56}
+html[data-theme=night] .banner.info,html[data-theme=night] .preview,html[data-theme=night] .crow[aria-pressed=true],html[data-theme=night] .acc:hover{border-color:rgba(96,165,250,.45)}
+html[data-theme=night] .acc .av.none,html[data-theme=night] .acc.add{color:var(--lblue)}
+html[data-theme=night] .card,html[data-theme=night] .exec{border-color:rgba(255,255,255,.12)}
+html[data-theme=brand] .card{border-color:rgba(255,255,255,.6)}
+:root{--line:#2563EB}html[data-theme=night]{--line:#60A5FA}
+.tchart .gl{stroke:var(--border)}.tchart .hb{fill:var(--pale)}.tchart .pt{fill:var(--surface);stroke:var(--line)}.tchart .ln{stroke:var(--line)}.tchart .ar{stop-color:var(--line)}
+.dtrack{stroke:var(--surface2)}
+/* nút + bảng chọn giao diện */
+.thb{flex:none;width:38px;height:38px;border-radius:var(--r-ctl);border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+.thb svg{width:20px;height:20px}
+.sheet{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bd{position:absolute;inset:0;background:rgba(7,25,51,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.sheet-c{position:relative;width:100%;max-width:520px;border-radius:var(--r-card) var(--r-card) 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.sheet{align-items:center}.sheet-c{border-radius:var(--r-card)}}
+.sheet-c h2 .x{margin-left:auto;width:34px;height:34px;border-radius:var(--r-ctl);border:1px solid var(--border);background:var(--surface2);color:var(--text2);padding:0}
+.thg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tho{border:1.5px solid var(--border);background:var(--surface);border-radius:var(--r-inner);padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px;color:var(--text)}
+.tho[aria-pressed=true]{border-color:var(--royal);box-shadow:0 0 0 3px var(--pale)}
+.tho b{font-size:14px;padding:0 4px}.tho small{font-size:11.5px;color:var(--muted);padding:0 4px 2px;line-height:1.35}
+.sw{height:84px;border-radius:12px;position:relative;overflow:hidden;border:1px solid var(--border)}
+.sw i{position:absolute;left:10px;right:10px;height:16px;border-radius:6px;background:#fff}
+.sw i:nth-child(1){top:14px;right:40%;height:8px;background:rgba(255,255,255,.85)}.sw i:nth-child(2){top:32px;height:22px}.sw i:nth-child(3){top:60px}
+.sw.brand{background:linear-gradient(160deg,#0B2447,#034EA1 52%,#2563EB)}
+.sw.night{background:linear-gradient(170deg,#071933,#0B2447)}.sw.night i{background:#112D56}.sw.night i:nth-child(1){background:rgba(255,255,255,.85)}
+.sw.sky{background:linear-gradient(180deg,#0B2447 0 34%,#BFDBFE 34%)}
+.sw.light{background:linear-gradient(180deg,#0B2447 0 34%,#F4F7FA 34%)}
+.sw.sky i:nth-child(n+2),.sw.light i:nth-child(n+2){border:1px solid #DCE4EE}
 </style>
 </head>
 <body>
@@ -326,6 +380,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
       <div class="in">
         <div class="tt"><h1 id="pgTitle">Nhập chi</h1><p id="pgSub"></p></div>
         <div class="status" id="status" role="status"><i></i><span>Đang tải…</span></div>
+        <button class="thb" id="thBtn" type="button" aria-label="Đổi giao diện" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 4-4.5 4H15a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
       </div>
     </header>
 
@@ -597,6 +652,12 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
   <button class="tab" role="tab" data-v="dinh-ky" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Định kỳ</button>
 </nav>
 
+<div class="sheet" id="thSheet" hidden><div class="sheet-bd" data-close></div>
+  <div class="sheet-c card" role="dialog" aria-modal="true" aria-labelledby="thTitle">
+    <h2 id="thTitle">Giao diện <button class="x" type="button" data-close aria-label="Đóng">✕</button></h2>
+    <div class="thg" id="thGrid"></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" type="button" hidden>Hoàn tác</button></div>
 
 <script>
@@ -610,6 +671,12 @@ const CATS=[
   {k:'hh',n:'Hiếu hỉ',c:'#60A5FA'},
   {k:'gt',n:'Giải trí',c:'#CBD5E1'},
   {k:'tg',n:'Vay/Trả góp',c:'#BFDBFE'}];
+const CATC={light:['#0B2447','#034EA1','#2563EB','#60A5FA','#CBD5E1','#BFDBFE'],night:['#EFF6FF','#BFDBFE','#60A5FA','#3B82F6','#2563EB','#94A3B8']};
+const THEMES={brand:['Xanh thương hiệu','Nền gradient xanh toàn màn hình'],night:['Đêm','Nền tối, dịu mắt buổi tối'],sky:['Trời xanh','Nền xanh nhạt, thẻ trắng'],light:['Sáng','Gần trắng như bản trước']};
+const KEY_TH='sochitieu.theme';
+let theme=THEMES[document.documentElement.dataset.theme]?document.documentElement.dataset.theme:'brand';
+const setCatColors=()=>{const p=theme==='night'?CATC.night:CATC.light;CATS.forEach((c,i)=>c.c=p[i]);};
+setCatColors();
 const XCOL='#94A3B8';                                   // chuyển khoản (không phải chi tiêu)
 const CM=Object.fromEntries(CATS.map(c=>[c.k,c]));
 const KINDS={pay:'Thanh toán',save:'Tiết kiệm',card:'Thẻ tín dụng'};
@@ -881,7 +948,7 @@ function renderStats(){
   const sums=CATS.map(c=>({c,v:items.filter(i=>i.c===c.k).reduce((s,i)=>s+i.a,0)})).sort((a,b)=>b.v-a.v);
   if(catF&&!sums.find(s=>s.c.k===catF&&s.v>0))catF=null;
   let off=0;
-  $('#donut').innerHTML=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#F1F5F9" stroke-width="6"/>`+(t?sums.filter(s=>s.v>0).map(s=>{const p=s.v/t*100,o=off;off+=p;return `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${s.c.c}" stroke-width="6" stroke-dasharray="${p.toFixed(3)} ${(100-p).toFixed(3)}" stroke-dashoffset="${(-o).toFixed(3)}" opacity="${!catF||catF===s.c.k?1:.25}"/>`}).join(''):'');
+  $('#donut').innerHTML=`<circle cx="21" cy="21" r="15.9155" fill="none" class="dtrack" stroke-width="6"/>`+(t?sums.filter(s=>s.v>0).map(s=>{const p=s.v/t*100,o=off;off+=p;return `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${s.c.c}" stroke-width="6" stroke-dasharray="${p.toFixed(3)} ${(100-p).toFixed(3)}" stroke-dashoffset="${(-o).toFixed(3)}" opacity="${!catF||catF===s.c.k?1:.25}"/>`}).join(''):'');
   const fs=catF&&sums.find(s=>s.c.k===catF);
   $('#dCtr').innerHTML=fs?`<b>${Math.round(fs.v/t*100)}%</b><small>${fs.c.n}</small>`:`<b>${t?short(t):'0'}</b><small>${t?'tổng tháng':'chưa có dữ liệu'}</small>`;
   $('#crows').innerHTML=sums.map(s=>{const p=t?s.v/t*100:0;return `<button class="crow${s.v?'':' zero'}" data-c="${s.c.k}" style="--c:${s.c.c}" aria-pressed="${catF===s.c.k}" ${s.v?'':'disabled'} type="button"><span class="dot"></span><span class="n">${s.c.n}</span><span class="v">${money(s.v)}<small>${p?(p<1?'<1':Math.round(p))+'%':'0%'}</small></span><span class="bar"><i style="width:${p.toFixed(2)}%"></i></span></button>`}).join('');
@@ -946,17 +1013,17 @@ function drawTrend(){
   const L=40,R=10,Tp=40,B=24,w=W-L-R,h=H-Tp-B,D=trend;
   const top=Math.max(...D.cur,...D.prev,0),step=niceStep(top/3||1),ymax=Math.max(step,Math.ceil(top/step)*step);
   const X=i=>L+i*w/29,Y=v=>Tp+h-(v/ymax)*h;
-  let g='<defs><linearGradient id="tFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563EB" stop-opacity=".22"/><stop offset="1" stop-color="#2563EB" stop-opacity="0"/></linearGradient></defs>';
-  for(let v=0;v<=ymax+1e-6;v+=step){const y=Y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#DCE4EE" stroke-dasharray="${v?'3 4':''}"/><text x="${L-8}" y="${(+y+3.5).toFixed(1)}" text-anchor="end">${esc(v?short(v):'0')}</text>`;}
+  let g='<defs><linearGradient id="tFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ar" stop-opacity=".22"/><stop offset="1" class="ar" stop-opacity="0"/></linearGradient></defs>';
+  for(let v=0;v<=ymax+1e-6;v+=step){const y=Y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="gl" stroke-dasharray="${v?'3 4':''}"/><text x="${L-8}" y="${(+y+3.5).toFixed(1)}" text-anchor="end">${esc(v?short(v):'0')}</text>`;}
   [0,7,14,21,29].forEach(i=>{g+=`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="${i===0?'start':i===29?'end':'middle'}">${esc(i===29?'Hôm nay':dm(D.days[i]))}</text>`;});
   const sel=tSel,sx=X(sel);
-  g+=`<rect x="${(sx-Math.max(6,w/58)).toFixed(1)}" y="${Tp}" width="${(Math.max(12,w/29)).toFixed(1)}" height="${h}" rx="6" fill="#EFF6FF"/>`;
+  g+=`<rect x="${(sx-Math.max(6,w/58)).toFixed(1)}" y="${Tp}" width="${(Math.max(12,w/29)).toFixed(1)}" height="${h}" rx="6" class="hb"/>`;
   const pp=D.prev.map((v,i)=>[X(i),Y(v)]),cp=D.cur.map((v,i)=>[X(i),Y(v)]);
   g+=`<path d="${smoothPath(pp)}" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>`;
   const line=smoothPath(cp);
   g+=`<path d="${line}L${X(29).toFixed(1)},${Y(0).toFixed(1)}L${X(0).toFixed(1)},${Y(0).toFixed(1)}Z" fill="url(#tFill)"/>`;
-  g+=`<path d="${line}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  g+=`<circle cx="${sx.toFixed(1)}" cy="${Y(D.cur[sel]).toFixed(1)}" r="5" fill="#fff" stroke="#2563EB" stroke-width="2.5"/>`;
+  g+=`<path d="${line}" fill="none" class="ln" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  g+=`<circle cx="${sx.toFixed(1)}" cy="${Y(D.cur[sel]).toFixed(1)}" r="5" class="pt" stroke-width="2.5"/>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
   svg.setAttribute('aria-label',`Chi tiêu theo ngày từ ${dm(D.days[0])} đến ${dm(D.days[29])}, tổng ${money(D.cur.reduce((s,v)=>s+v,0))}`);
   const tip=$('#tTip');
@@ -1259,7 +1326,8 @@ function runPosting(){
 function postAndTell(){const n=runPosting();if(n){renderAll();toast('Đã tự ghi '+n+' khoản định kỳ vào sổ');}return n;}
 
 let rKind='loan',rCat='tg',rEdit=null,rSrcV='acb',rBlkNow=true;
-$('#rCats').innerHTML=CATS.map(c=>`<button type="button" class="cat" data-c="${c.k}" style="--c:${c.c}" aria-pressed="false"><span class="dot"></span>${c.n}</button>`).join('');
+function renderRCats(){$('#rCats').innerHTML=CATS.map(c=>`<button type="button" class="cat" data-c="${c.k}" style="--c:${c.c}" aria-pressed="${c.k===rCat}"><span class="dot"></span>${c.n}</button>`).join('');}
+renderRCats();
 function setRCat(k){rCat=k;document.querySelectorAll('#rCats .cat').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));}
 const rBlkVis=()=>{const show=rKind==='loan'&&isCard(rSrcV)&&!rEdit;$('#rBlkWrap').hidden=!show;if(show)$('#rBlkLb').textContent='Hạn mức thẻ '+accName(rSrcV)+' cho khoản trả góp này';};
 function renderRSrc(){if(!acc(rSrcV))rSrcV=firstPay();$('#rSrc').innerHTML=accts.map(a=>optBtn(a.id,a.name,a.id===rSrcV)).join('');rBlkVis();}
@@ -1399,6 +1467,21 @@ document.addEventListener('click',e=>{
 $('#prevM').addEventListener('click',()=>{sel=ymAdd(sel,-1);catF=null;renderStats();});
 $('#nextM').addEventListener('click',()=>{sel=ymAdd(sel,1);catF=null;renderStats();});
 addEventListener('scroll',()=>$('.top').classList.toggle('scr',scrollY>8),{passive:true});
+function renderThemes(){
+  $('#thGrid').innerHTML=Object.entries(THEMES).map(([k,[n,d]])=>`<button type="button" class="tho" data-th="${k}" aria-pressed="${k===theme}"><span class="sw ${k}"><i></i><i></i><i></i></span><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join('');
+}
+function applyTheme(t){
+  if(!THEMES[t])return;theme=t;document.documentElement.dataset.theme=t;
+  try{localStorage.setItem(KEY_TH,t)}catch(e){}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='night'?'#071933':'#0B2447';
+  setCatColors();renderCatsForm();renderRCats();renderAll();renderThemes();
+}
+const thSheet=$('#thSheet');
+function openTheme(){renderThemes();thSheet.hidden=false;const b=thSheet.querySelector('[aria-pressed=true]');if(b)b.focus();}
+function closeTheme(){thSheet.hidden=true;$('#thBtn').focus();}
+$('#thBtn').addEventListener('click',openTheme);
+thSheet.addEventListener('click',e=>{const o=e.target.closest('.tho');if(o){applyTheme(o.dataset.th);return}if(e.target.closest('[data-close]'))closeTheme();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!thSheet.hidden)closeTheme();});
 function go(v){
   if(!PAGES[v])v='nhap';
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
